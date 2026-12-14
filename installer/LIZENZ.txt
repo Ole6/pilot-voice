@@ -1,0 +1,41 @@
+Pilot Funk
+==========
+
+MIT License
+
+Copyright (c) 2026 Pilot Funk
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+VB-CABLE
+--------
+Pilot Funk needs a virtual audio cable. It does not include one. If you choose it in the
+setup assistant, the assistant downloads the unmodified VB-CABLE package from the
+official website, checks VB-Audio's digital signature and starts VB-Audio's own setup.
+  Origin: www.vb-cable.com
+  VB-CABLE is donationware - all participations are welcome.
+VB-CABLE is not part of Pilot Funk. VB-Audio's own license terms apply to it.
+
+Pilot Funk braucht ein virtuelles Audiokabel und enthaelt selbst keins. Auf Wunsch laedt
+der Einrichtungs-Assistent das unveraenderte VB-CABLE-Paket von der offiziellen Webseite
+(www.vb-cable.com), prueft die Signatur von VB-Audio und startet dessen eigenes Setup.
+VB-CABLE ist Donationware - jede Unterstuetzung ist willkommen.
+
+
+Third-party components bundled in the program files: Python, NumPy, SciPy,
+python-sounddevice / PortAudio, each under its own open-source license.
