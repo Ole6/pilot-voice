@@ -47,9 +47,9 @@ Quit it with a right-click on the tray icon.
 
 | | |
 |---|---|
-| **Radio** tab | Pilot / ATC, aircraft, flight phase, push-to-talk key |
-| **Sound** tab | tone, noise levels, volume, *Test my voice* (hear yourself without Discord) |
-| **Settings** tab | devices, start with Windows, language, setup assistant |
+| **Radio** (Ctrl+1) | Pilot / ATC, aircraft, flight phase, push-to-talk key |
+| **Sound** (Ctrl+2) | tone, noise levels, volume, *Test my voice* (hear yourself without Discord) |
+| **Setup** (Ctrl+3) | devices, start with Windows, language, setup assistant |
 
 In the game, without switching windows: **Ctrl + left Alt +** `0` Pilot · `9` ATC · `1`-`6` flight phase · `7` Airliner · `8` Cessna
 
@@ -99,10 +99,10 @@ readback/
   keyboard.py      push-to-talk detection and game hotkeys
   settings.py      settings file
   system.py        Windows integration: autostart, single instance, devices, VB-Cable
-  setup_wizard.py  setup assistant
-  app.py           main window and tray icon
+  app.py           program start (command line, logging, single instance)
+  ui/              Qt interface: main window, setup assistant, tray icon, drawn controls
   i18n.py          German and English texts
-  resources/       icon, PowerShell helper for Windows audio devices
+  resources/       icon, font (Red Hat Mono, OFL), PowerShell helper for Windows audio devices
 installer/         PyInstaller + Inno Setup build
 tests/             engine tests
 tools/             helper scripts (icon)
@@ -124,7 +124,7 @@ VB-Cable von vb-audio.com installiert, die Standardgeräte richtig setzt und den
 **Discord → Einstellungen → Sprache & Video:** Eingabegerät *CABLE Output*, Push-to-Talk mit
 Loslassverzögerung 300-600 ms, Rauschunterdrückung *Keine*, Echounterdrückung und automatische Verstärkung aus.
 
-**Bedienung:** Reiter *Funk* (Pilot/Lotse, Flugzeug, Flugphase, Sprechtaste), *Klang* (Klang, Rauschen, Lautstärke,
+**Bedienung:** Bereiche *Funk* (Pilot/Lotse, Flugzeug, Flugphase, Sprechtaste), *Klang* (Klang, Rauschen, Lautstärke,
 *Stimme testen*), *Einstellungen* (Geräte, mit Windows starten, Sprache, Einrichtungs-Assistent).
 Im Spiel: **Strg + linkes Alt +** `0` Pilot · `9` Lotse · `1`-`6` Flugphase · `7` Airliner · `8` Cessna.
 Beim Schließen läuft Readback im Infobereich neben der Uhr weiter; beenden per Rechtsklick auf das Symbol.

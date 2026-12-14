@@ -11,6 +11,8 @@
 !/installer/
 !/tests/
 !/tools/
+!/PRODUCT.md
+!/DESIGN.md
 __pycache__/
 *.pyc
 /installer/*
