@@ -16,7 +16,7 @@ Virtual pilots and air traffic controllers who talk to each other over Discord v
 
 ## Product Purpose
 
-Readback sits between the microphone and Discord (via the VB-Cable virtual cable) and turns the voice into a realistic aviation radio transmission. Success: set it up once, pick role and flight phase, and forget it — every transmission sounds like real radio without touching the app during play.
+Pilot Voice sits between the microphone and Discord (via the VB-Cable virtual cable) and turns the voice into a realistic aviation radio transmission. Success: set it up once, pick role and flight phase, and forget it — every transmission sounds like real radio without touching the app during play.
 
 ## Positioning
 
@@ -40,8 +40,8 @@ It simulates the complete radio link (transmitter, AM carrier, receiver with AGC
 
 ## Brand Commitments
 
-- Name: Readback (aviation term for repeating a clearance back to ATC).
-- App icon: headset with radio waves, blue rounded square with yellow mic (`readback/resources/readback.ico`, `.png`).
+- Name: Pilot Voice (says what it does: your voice, as heard over aviation radio).
+- App icon: white speech bubble with voice bars on a blue rounded square (`pilotvoice/resources/pilotvoice.ico`, `.png`; drawn by `tools/make_icon.py`).
 - Voice: plain, precise, aviation-literate; no hype.
 
 ## Evidence on Hand
@@ -51,6 +51,6 @@ No testimonials, user counts, reviews or press exist. Do not invent any.
 ## Product Principles
 
 1. Set and forget: the window is visited briefly; the most-changed controls (role, phase, power) must be readable and operable at a glance.
-2. Status is truth: it must be unambiguous whether Readback is off, ready, transmitting or broken, and what to do when broken.
+2. Status is truth: it must be unambiguous whether Pilot Voice is off, ready, transmitting or broken, and what to do when broken.
 3. Nothing happens to the user's system without an explicit click.
 4. Feels like a radio instrument, not a generic settings dialog.

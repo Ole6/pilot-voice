@@ -8,11 +8,11 @@ import sys
 from . import APP_NAME, __version__, i18n, system
 from .settings import Settings, data_dir
 
-log = logging.getLogger("readback")
+log = logging.getLogger("pilotvoice")
 
 
 def _setup_logging():
-    handler = logging.handlers.RotatingFileHandler(os.path.join(data_dir(), "readback.log"), maxBytes=512_000,
+    handler = logging.handlers.RotatingFileHandler(os.path.join(data_dir(), "pilotvoice.log"), maxBytes=512_000,
                                                    backupCount=1, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root = logging.getLogger(); root.setLevel(logging.INFO); root.addHandler(handler)
@@ -20,7 +20,7 @@ def _setup_logging():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="readback", description="Aviation radio voice for Discord.")
+    parser = argparse.ArgumentParser(prog="pilotvoice", description="Aviation radio voice for Discord.")
     parser.add_argument("--minimized", action="store_true", help="start in the tray (used by autostart)")
     parser.add_argument("--setup", action="store_true", help="open the setup assistant")
     parser.add_argument("--version", action="version", version="%s %s" % (APP_NAME, __version__))
@@ -32,7 +32,7 @@ def main(argv=None):
     log.info("%s %s starting", APP_NAME, __version__)
     try:
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Readback.App")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PilotVoice.App")
     except Exception:
         pass
 

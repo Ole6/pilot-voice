@@ -1,4 +1,4 @@
-"""Draws the Readback app icon: a speech bubble with voice bars (16-40 px use simplified versions). Usage: py tools/make_icon.py <outdir>"""
+"""Draws the Pilot Voice app icon: a speech bubble with voice bars (16-40 px use simplified versions). Usage: py tools/make_icon.py <outdir>"""
 import sys
 from PySide6.QtGui import QGuiApplication, QImage, QPainter, QColor, QLinearGradient, QPainterPath, QPen
 from PySide6.QtCore import QRectF, QPointF, Qt

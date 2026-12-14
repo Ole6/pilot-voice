@@ -1,10 +1,10 @@
-# Readback design
+# Pilot Voice design
 
-Readback looks and behaves like a native Windows 11 app in dark mode (Fluent). People open it briefly,
+Pilot Voice looks and behaves like a native Windows 11 app in dark mode (Fluent). People open it briefly,
 set role, aircraft and flight phase, and leave it in the tray. Familiar Windows controls make it quick to
 understand; the aviation character lives in the content, not in decoration.
 
-Source of truth: `readback/ui/theme.py` (colours, type, QSS) and `readback/ui/widgets.py` (drawn controls).
+Source of truth: `pilotvoice/ui/theme.py` (colours, type, QSS) and `pilotvoice/ui/widgets.py` (drawn controls).
 
 ## Colours
 

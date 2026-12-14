@@ -20,7 +20,7 @@ from . import theme as T
 from .widgets import (Card, Divider, IconToggle, InfoBar, KeyCap, LevelMeter, Segmented, SelectorBar, SettingRow, Slider,
                       StatusDot, ToggleSwitch, button, caption, label, subtitle)
 
-log = logging.getLogger("readback")
+log = logging.getLogger("pilotvoice")
 SOUND_DEFAULTS = Settings()
 WIDTH = 470
 
@@ -64,7 +64,7 @@ class MainWindow(QWidget):
         self._save_timer = QTimer(self, singleShot=True, interval=600); self._save_timer.timeout.connect(self._save_now)
 
         self.setWindowTitle(APP_NAME)
-        self.setWindowIcon(QIcon(system.resource("readback.ico")))
+        self.setWindowIcon(QIcon(system.resource("pilotvoice.ico")))
         self.setAutoFillBackground(True)
         pal = self.palette(); pal.setColor(self.backgroundRole(), T.BG); self.setPalette(pal)
         self.setFixedWidth(WIDTH); self.setMinimumHeight(520); self.resize(WIDTH, 760)
@@ -285,7 +285,7 @@ class MainWindow(QWidget):
     def _create_tray(self):
         self.tray = None
         if not QSystemTrayIcon.isSystemTrayAvailable(): return
-        self.tray = QSystemTrayIcon(QIcon(system.resource("readback.ico")), self)
+        self.tray = QSystemTrayIcon(QIcon(system.resource("pilotvoice.ico")), self)
         menu = QMenu(); menu.setFont(T.font(14))
         f = T.font(14, QFont.Weight.DemiBold); menu.addAction(tr("tray_show"), self.show_window).setFont(f)
         menu.addSeparator()
@@ -323,7 +323,7 @@ class MainWindow(QWidget):
         if self.s.close_to_tray and self.tray:
             e.ignore(); self.hide()
             if not self._tray_notice_shown:
-                self._tray_notice_shown = True; self.tray.showMessage(APP_NAME, tr("tray_hidden"), QIcon(system.resource("readback.ico")), 4000)
+                self._tray_notice_shown = True; self.tray.showMessage(APP_NAME, tr("tray_hidden"), QIcon(system.resource("pilotvoice.ico")), 4000)
         else:
             e.ignore(); self.quit()
 

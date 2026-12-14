@@ -8,7 +8,7 @@ First public release.
 - Sections Radio, Sound and Settings (Ctrl+1/2/3), every control usable by keyboard, value readouts on all sliders
 - Always on top: pin the window above all others (pin button or Ctrl+T)
 - Problems are shown in an info bar with a one-click fix
-- Tray icon; closing the window keeps Readback running
+- Tray icon; closing the window keeps Pilot Voice running
 - Optional start with Windows (in the app and in the installer)
 - Step-by-step setup assistant: VB-Cable download from vb-audio.com (signature checked), Windows default devices, microphone access, Discord settings, voice test
 - Test my voice: hear the radio effect on your own headphones without Discord

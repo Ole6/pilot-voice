@@ -1,4 +1,4 @@
-"""Readback look: a native Windows 11 app in dark mode (Fluent).
+"""Pilot Voice look: a native Windows 11 app in dark mode (Fluent).
 
 Layers: window background, cards one step lighter, controls on the cards. One accent (Windows' own
 default light blue on dark), semantic colours only in info bars. Type is the Windows system face.

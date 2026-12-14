@@ -48,7 +48,7 @@ class SetupWindow(QWidget):
         super().__init__()
         self.main = main; self.on_close = on_close; self._state = None; self._busy = False
         self.bridge = _Bridge(); self.bridge.call.connect(lambda fn, a: fn(*a), Qt.ConnectionType.QueuedConnection)
-        self.setWindowTitle(tr("wiz_title")); self.setWindowIcon(QIcon(system.resource("readback.ico")))
+        self.setWindowTitle(tr("wiz_title")); self.setWindowIcon(QIcon(system.resource("pilotvoice.ico")))
         self.setAutoFillBackground(True)
         pal = self.palette(); pal.setColor(self.backgroundRole(), T.BG); self.setPalette(pal)
         self.setFixedSize(560, 620)

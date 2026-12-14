@@ -6,8 +6,8 @@
 !/LICENSE
 !/THIRD_PARTY_NOTICES.md
 !/requirements.txt
-!/Readback.pyw
-!/readback/
+!/PilotVoice.pyw
+!/pilotvoice/
 !/installer/
 !/tests/
 !/tools/
@@ -17,4 +17,4 @@ __pycache__/
 *.pyc
 /installer/*
 !/installer/build.py
-!/installer/readback.iss
+!/installer/pilot-voice.iss

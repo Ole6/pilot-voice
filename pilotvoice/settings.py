@@ -1,4 +1,4 @@
-"""User settings, stored as JSON in %APPDATA%\\Readback\\settings.json."""
+"""User settings, stored as JSON in %APPDATA%\\Pilot Voice\\settings.json."""
 import json
 import logging
 import os
@@ -15,10 +15,11 @@ def data_dir():
     path = os.path.join(base, APP_NAME)
     if not os.path.isdir(path):
         os.makedirs(path, exist_ok=True)
-        old = os.path.join(base, "Pilot Funk", "settings.json")     # settings of the pre-release name
-        if os.path.exists(old):
-            import shutil
-            shutil.copy2(old, os.path.join(path, "settings.json"))
+        for old_name in ("Readback", "Pilot Funk"):                   # settings of earlier names
+            old = os.path.join(base, old_name, "settings.json")
+            if os.path.exists(old):
+                import shutil
+                shutil.copy2(old, os.path.join(path, "settings.json")); break
     return path
 
 

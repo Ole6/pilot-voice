@@ -1,4 +1,4 @@
-"""python -m readback"""
+"""python -m pilotvoice"""
 import sys
 
 from .app import main

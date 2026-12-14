@@ -21,7 +21,7 @@ FROZEN = getattr(sys, "frozen", False)
 
 def resource(name):
     base = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(base, "resources", name) if not FROZEN else os.path.join(base, "readback", "resources", name)
+    return os.path.join(base, "resources", name) if not FROZEN else os.path.join(base, "pilotvoice", "resources", name)
 
 
 def _powershell(args, env=None, timeout=60, script=None):
@@ -33,6 +33,7 @@ def _powershell(args, env=None, timeout=60, script=None):
 
 # ------------------------------------------------------------------------------------ autostart
 _RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+_OLD_RUN_NAMES = ("Readback", "Pilot Funk")      # autostart entries of earlier names
 
 
 def launch_command(*args):
@@ -41,7 +42,7 @@ def launch_command(*args):
         parts = [sys.executable]
     else:
         pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-        launcher = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Readback.pyw")
+        launcher = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "PilotVoice.pyw")
         parts = [pythonw if os.path.exists(pythonw) else sys.executable, launcher]
     return " ".join('"%s"' % p for p in parts) + "".join(" " + a for a in args)
 
@@ -49,14 +50,19 @@ def launch_command(*args):
 def autostart_enabled():
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY) as k:
-            winreg.QueryValueEx(k, APP_NAME)
-            return True
+            for name in (APP_NAME,) + _OLD_RUN_NAMES:
+                try: winreg.QueryValueEx(k, name); return True
+                except OSError: pass
     except OSError:
-        return False
+        pass
+    return False
 
 
 def set_autostart(enabled):
     with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+        for old in _OLD_RUN_NAMES:
+            try: winreg.DeleteValue(k, old)
+            except FileNotFoundError: pass
         if enabled:
             winreg.SetValueEx(k, APP_NAME, 0, winreg.REG_SZ, launch_command("--minimized"))
         else:
@@ -149,7 +155,7 @@ def download_vb_cable():
         if packs: url = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack%d.zip" % max(int(x) for x in packs)
     except Exception:
         log.warning("VB-Cable page not reachable, using the known package")
-    folder = tempfile.mkdtemp(prefix="readback_vbcable_"); archive = os.path.join(folder, "vbcable.zip")
+    folder = tempfile.mkdtemp(prefix="pilotvoice_vbcable_"); archive = os.path.join(folder, "vbcable.zip")
     with urllib.request.urlopen(url, timeout=60) as r, open(archive, "wb") as f: f.write(r.read())
     with zipfile.ZipFile(archive) as z:
         for n in z.namelist():
