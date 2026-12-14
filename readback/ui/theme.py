@@ -1,54 +1,89 @@
-"""Visual system: a cockpit printer housing that prints the configuration on a strip of thermal paper."""
+"""Readback look: a native Windows 11 app in dark mode (Fluent).
+
+Layers: window background, cards one step lighter, controls on the cards. One accent (Windows' own
+default light blue on dark), semantic colours only in info bars. Type is the Windows system face.
+"""
+import os
+
 from PySide6.QtGui import QColor, QFont, QFontDatabase
 
 from .. import system
 
-# housing (matte cockpit grey)
-HOUSING = QColor("#2A2D2B")
-HOUSING_EDGE = QColor("#1A1C1B")
-KEY_FACE = QColor("#323633")
-KEY_FACE_HOVER = QColor("#3B403C")
-KEY_DOWN = QColor("#1E201F")
-SLOT = QColor("#0E0F0E")
-ON_HOUSING = QColor("#E9E6DC")          # legends printed on the housing
-ON_HOUSING_SOFT = QColor("#9C9E97")
+# surfaces
+BG = QColor("#202020")             # window
+CARD = QColor("#2B2B2B")           # cards
+CARD_STROKE = QColor("#1D1D1D")
+CARD_HOVER = QColor("#323232")
+CONTROL = QColor("#2D2D2D")        # buttons, combo boxes
+CONTROL_HOVER = QColor("#323232")
+CONTROL_DOWN = QColor("#272727")
+CONTROL_STROKE = QColor("#3A3A3A")
+SUBTLE = QColor("#1F1F1F")         # sunken containers (segmented control)
+TRACK = QColor("#5A5A5A")          # slider and meter tracks
+DIVIDER = QColor("#363636")
 
-# thermal paper: two inks only
-PAPER = QColor("#F2F0E9")
-INK = QColor("#1C1E1D")
-INK_SOFT = QColor("#62645F")             # same ink, lighter strike (5.2:1 on paper)
-HAIRLINE = QColor("#C9C6BB")
-PAPER_HOVER = QColor("#E4E1D7")
+# text
+TEXT = QColor("#FFFFFF")
+TEXT_2 = QColor("#C5C5C5")         # secondary
+TEXT_3 = QColor("#9D9D9D")         # captions
+TEXT_DISABLED = QColor("#6E6E6E")
 
-# the only two signals
-AMBER = QColor("#E0A100")                # transmitting / live level / focus
-ERRATA = QColor("#C8322B")               # problems (stamp on paper)
-ERRATA_ON_HOUSING = QColor("#EE6B62")    # same signal, readable on the dark housing (4.6:1)
+# accent and states
+ACCENT = QColor("#60CDFF")
+ACCENT_HOVER = QColor("#5ABBE8")
+ON_ACCENT = QColor("#000000")
+SUCCESS = QColor("#6CCB5F")
+WARNING = QColor("#FCE100")
+ERROR = QColor("#FF99A4")
+INFO_BG = {"info": QColor("#2B2B2B"), "success": QColor("#393D1B"), "warn": QColor("#433519"), "error": QColor("#442726")}
 
-FAMILY = "Red Hat Mono"
+RADIUS = 4          # controls
+RADIUS_CARD = 8
+
+FAMILY = "Segoe UI"
+ICONS = "Segoe Fluent Icons"
 
 
 def load_fonts():
-    QFontDatabase.addApplicationFont(system.resource("fonts/RedHatMono.ttf"))
+    """Segoe UI Variable (Windows 11) when present, Segoe UI otherwise; icons from Fluent or MDL2"""
+    global FAMILY, ICONS
+    fams = set(QFontDatabase.families())
+    for f in ("Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI"):
+        if f in fams: FAMILY = f; break
+    ICONS = "Segoe Fluent Icons" if "Segoe Fluent Icons" in fams else "Segoe MDL2 Assets"
+
+
+def font(size=14, weight=QFont.Weight.Normal):
+    f = QFont(FAMILY); f.setPixelSize(size); f.setWeight(weight)
+    return f
+
+
+def icon_font(size=16):
+    f = QFont(ICONS); f.setPixelSize(size); return f
+
+
+# Fluent icon code points (same in Segoe MDL2 Assets)
+I_PIN, I_PINNED = "", ""
+I_INFO, I_WARN, I_ERROR, I_OK = "", "", "", ""
+I_CHECK_CIRCLE = ""
 
 
 def dark_caption(widget):
-    """paint the Windows title bar in the housing colour (Windows 11; ignored elsewhere)"""
+    """dark Windows title bar in the window colour (Windows 11; ignored elsewhere)"""
     try:
         import ctypes
         hwnd = int(widget.winId()); dwm = ctypes.windll.dwmapi
         def rgb(c): return ctypes.c_int(c.red() | (c.green() << 8) | (c.blue() << 16))
         on = ctypes.c_int(1)
-        dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(on), 4)                 # immersive dark mode
-        dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(rgb(HOUSING)), 4)       # caption colour
-        dwm.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(rgb(ON_HOUSING)), 4)    # caption text
-        dwm.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(rgb(HOUSING_EDGE)), 4)  # border
+        dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(on), 4)            # immersive dark mode
+        dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(rgb(BG)), 4)       # caption colour
+        dwm.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(rgb(TEXT)), 4)     # caption text
     except Exception:
         pass
 
 
 def reduced_motion():
-    """Windows 'Show animations' switched off"""
+    """Windows 'Animation effects' switched off"""
     try:
         import ctypes
         v = ctypes.c_int(1); ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(v), 0)
@@ -57,43 +92,49 @@ def reduced_motion():
         return False
 
 
-def stylesheet():
-    return STYLE % {"arrow": system.resource("arrow.png").replace("\\", "/")}
-
-
-def font(size=10, weight=QFont.Weight.Normal, spacing=0.0, caps=True):
-    f = QFont(FAMILY)
-    f.setPixelSize(size)
-    f.setWeight(weight)
-    f.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
-    if spacing: f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, spacing)
-    if caps: f.setCapitalization(QFont.Capitalization.AllUppercase)
-    return f
-
-
 STYLE = """
-* { font-family: "Red Hat Mono"; }
-QToolTip { background: #F2F0E9; color: #1C1E1D; border: 1px solid #1C1E1D; padding: 4px 6px; font-size: 11px; }
-QComboBox {
-    background: transparent; color: #1C1E1D; border: 1px solid #1C1E1D; border-radius: 0;
-    padding: 4px 26px 4px 8px; font-size: 12px; min-height: 18px;
-}
-QComboBox:hover { background: #E4E1D7; }
-QComboBox:focus { border: 2px solid #E0A100; padding: 3px 25px 3px 7px; }
-QComboBox::drop-down { border: none; width: 22px; }
-QComboBox::down-arrow { image: url(%(arrow)s); width: 9px; height: 6px; }
-QComboBox QAbstractItemView {
-    background: #F2F0E9; color: #1C1E1D; border: 1px solid #1C1E1D; outline: 0;
-    selection-background-color: #1C1E1D; selection-color: #F2F0E9; font-size: 12px; padding: 2px;
-}
-QScrollBar:vertical { background: #F2F0E9; width: 8px; margin: 0; }
-QScrollBar::handle:vertical { background: #62645F; min-height: 24px; margin: 0 2px; }
+QWidget { color: #FFFFFF; }
+QToolTip { background: #2C2C2C; color: #FFFFFF; border: 1px solid #3C3C3C; padding: 5px 8px; }
+
+QPushButton { background: #2D2D2D; color: #FFFFFF; border: 1px solid #3A3A3A; border-bottom-color: #464646;
+              border-radius: 4px; padding: 5px 14px; min-height: 22px; }
+QPushButton:hover { background: #323232; }
+QPushButton:pressed { background: #272727; color: #C5C5C5; border-color: #333333; }
+QPushButton:disabled { background: #2A2A2A; color: #6E6E6E; border-color: #333333; }
+QPushButton:focus { border: 2px solid #FFFFFF; padding: 4px 13px; }
+QPushButton#accent { background: #60CDFF; color: #000000; border: 1px solid #6AD2FF; border-bottom-color: #4FA8D1; }
+QPushButton#accent:hover { background: #5ABBE8; }
+QPushButton#accent:pressed { background: #4FA8D1; color: #1B3A4A; }
+QPushButton#accent:disabled { background: #434343; color: #A0A0A0; border-color: #434343; }
+QPushButton#accent:focus { border: 2px solid #FFFFFF; padding: 4px 13px; }
+QPushButton#link { background: transparent; border: 1px solid transparent; color: #60CDFF; padding: 5px 6px; }
+QPushButton#link:hover { background: #2F2F2F; }
+QPushButton#link:focus { border: 2px solid #FFFFFF; padding: 4px 5px; }
+
+QComboBox { background: #2D2D2D; color: #FFFFFF; border: 1px solid #3A3A3A; border-bottom-color: #464646;
+            border-radius: 4px; padding: 5px 30px 5px 11px; min-height: 22px; }
+QComboBox:hover { background: #323232; }
+QComboBox:focus { border: 2px solid #FFFFFF; padding: 4px 29px 4px 10px; }
+QComboBox:disabled { color: #6E6E6E; }
+QComboBox::drop-down { border: none; width: 30px; }
+QComboBox::down-arrow { image: url("%(chevron)s"); width: 12px; height: 12px; }
+QComboBox QAbstractItemView { background: #2C2C2C; color: #FFFFFF; border: 1px solid #3C3C3C; outline: 0; padding: 4px;
+                              selection-background-color: #383838; selection-color: #FFFFFF; }
+QComboBox QAbstractItemView::item { min-height: 32px; padding: 0 8px; }
+
+QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: none; }
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px 2px 2px 0; }
+QScrollBar::handle:vertical { background: #5C5C5C; min-height: 30px; border-radius: 3px; margin: 0 2px; }
+QScrollBar::handle:vertical:hover { background: #8A8A8A; margin: 0 1px; }
 QScrollBar::add-line, QScrollBar::sub-line { height: 0; }
-QScrollBar::add-page, QScrollBar::sub-page { background: #F2F0E9; border-left: 1px solid #C9C6BB; }
-QMenu { background: #F2F0E9; color: #1C1E1D; border: 1px solid #1C1E1D; padding: 4px 0; font-size: 12px; }
-QMenu::item { padding: 6px 22px 6px 26px; }
-QMenu::item:selected { background: #1C1E1D; color: #F2F0E9; }
-QMenu::separator { height: 1px; background: #C9C6BB; margin: 4px 10px; }
-QMenu::indicator { width: 10px; height: 10px; left: 9px; }
-QMenu::indicator:checked { background: #1C1E1D; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+QMenu { background: #2C2C2C; color: #FFFFFF; border: 1px solid #3C3C3C; padding: 4px; }
+QMenu::item { padding: 7px 28px 7px 28px; }
+QMenu::item:selected { background: #383838; }
+QMenu::separator { height: 1px; background: #3A3A3A; margin: 4px 0; }
 """
+
+
+def stylesheet():
+    return STYLE % {"chevron": system.resource("chevron.png").replace(os.sep, "/")}

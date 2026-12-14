@@ -26,8 +26,8 @@ noise when you release it come out of that simulation.
    No administrator rights and no Python needed.
    Windows may show *"Windows protected your PC"* because the program is new and not code-signed:
    click **More info → Run anyway**.
-2. At the end Readback starts and opens the **setup assistant**. It shows what is already fine and can do
-   the rest for you - every step is optional and only happens when you click *Run*:
+2. At the end Readback starts and opens the **setup assistant**. It guides you through five short steps
+   (*Step 1 of 5* …), shows what is already fine and does the rest when you click its button:
    - download and install the free virtual audio cable **VB-Cable** from vb-audio.com
    - set your real microphone and headphones as Windows default devices
    - allow desktop apps to use the microphone
@@ -49,7 +49,8 @@ Quit it with a right-click on the tray icon.
 |---|---|
 | **Radio** (Ctrl+1) | Pilot / ATC, aircraft, flight phase, push-to-talk key |
 | **Sound** (Ctrl+2) | tone, noise levels, volume, *Test my voice* (hear yourself without Discord) |
-| **Setup** (Ctrl+3) | devices, start with Windows, language, setup assistant |
+| **Settings** (Ctrl+3) | devices, start with Windows, language, setup assistant |
+| Pin (Ctrl+T) | keep the window above all other windows (also in Settings → *Always on top*) |
 
 In the game, without switching windows: **Ctrl + left Alt +** `0` Pilot · `9` ATC · `1`-`6` flight phase · `7` Airliner · `8` Cessna
 
@@ -58,7 +59,7 @@ In the game, without switching windows: **Ctrl + left Alt +** `0` Pilot · `9` A
 | Problem | Fix |
 |---|---|
 | Nobody hears me | Is Readback running (green dot)? Is *CABLE Output* the input device in Discord? |
-| Status shows *Problem* | Read the message at the bottom of the window. Usually VB-Cable is missing (open the setup assistant) or another program uses the microphone exclusively. |
+| Status shows *Problem* | Read the message at the top of the window and click its button. Usually VB-Cable is missing (open the setup assistant) or another program uses the microphone exclusively. |
 | Continuous howl | The cable is set as microphone. In Readback → Settings choose your real microphone, or let the setup assistant fix the Windows defaults. |
 | No click / no noise burst at the end | Radio tab → push-to-talk key must show your key. If not: *Teach key* and hold your Discord PTT key for 1 second. If the game runs as administrator, run Readback as administrator too. |
 | End of the noise burst cut off | Discord: Push to Talk release delay 300-600 ms. |
@@ -102,7 +103,7 @@ readback/
   app.py           program start (command line, logging, single instance)
   ui/              Qt interface: main window, setup assistant, tray icon, drawn controls
   i18n.py          German and English texts
-  resources/       icon, font (Red Hat Mono, OFL), PowerShell helper for Windows audio devices
+  resources/       icon, PowerShell helper for Windows audio devices
 installer/         PyInstaller + Inno Setup build
 tests/             engine tests
 tools/             helper scripts (icon)
@@ -125,7 +126,7 @@ VB-Cable von vb-audio.com installiert, die Standardgeräte richtig setzt und den
 Loslassverzögerung 300-600 ms, Rauschunterdrückung *Keine*, Echounterdrückung und automatische Verstärkung aus.
 
 **Bedienung:** Bereiche *Funk* (Pilot/Lotse, Flugzeug, Flugphase, Sprechtaste), *Klang* (Klang, Rauschen, Lautstärke,
-*Stimme testen*), *Einstellungen* (Geräte, mit Windows starten, Sprache, Einrichtungs-Assistent).
+*Stimme testen*), *Einstellungen* (Geräte, mit Windows starten, Sprache, Einrichtungs-Assistent). Die Stecknadel oben rechts (Strg+T) hält das Fenster immer im Vordergrund.
 Im Spiel: **Strg + linkes Alt +** `0` Pilot · `9` Lotse · `1`-`6` Flugphase · `7` Airliner · `8` Cessna.
 Beim Schließen läuft Readback im Infobereich neben der Uhr weiter; beenden per Rechtsklick auf das Symbol.
 

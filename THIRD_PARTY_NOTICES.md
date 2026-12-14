@@ -12,7 +12,6 @@ Their licenses apply to them; the full texts are available at the linked project
 | PortAudio | MIT | https://www.portaudio.com |
 | Qt 6 | LGPL-3.0 | https://www.qt.io |
 | Qt for Python (PySide6, Shiboken6) | LGPL-3.0 | https://doc.qt.io/qtforpython |
-| Red Hat Mono (font) | SIL Open Font License 1.1 | https://github.com/RedHatOfficial/RedHatFont |
 
 Qt and PySide6 are used unmodified and are shipped as separate libraries (DLL and .pyd files in the
 installation folder), so they can be replaced with other compatible versions as the LGPL allows.

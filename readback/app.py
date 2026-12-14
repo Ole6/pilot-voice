@@ -44,7 +44,7 @@ def main(argv=None):
     from .ui import theme
     app = QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME); app.setQuitOnLastWindowClosed(False)
-    theme.load_fonts(); app.setStyleSheet(theme.stylesheet())
+    theme.load_fonts(); app.setFont(theme.font(14)); app.setStyleSheet(theme.stylesheet())
     try:
         from .ui.main_window import MainWindow
         window = MainWindow(settings, minimized=args.minimized or settings.start_minimized, open_setup=args.setup)

@@ -1,165 +1,139 @@
-"""Hand-drawn widgets of the printer world: housing keys, status lamp, printed fields, scales and the paper strip."""
-import math
-
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QTimer, QVariantAnimation, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QRadialGradient
-from PySide6.QtWidgets import QAbstractButton, QButtonGroup, QHBoxLayout, QLabel, QSizePolicy, QSlider, QWidget
+"""Fluent building blocks drawn with QPainter: cards, setting rows, toggle switch, segmented choice,
+slider, level meter, info bar, selector bar and step indicator."""
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QVariantAnimation, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtWidgets import (QAbstractButton, QButtonGroup, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
+                               QSlider, QVBoxLayout, QWidget)
 
 from . import theme as T
 
 
-# ------------------------------------------------------------------------------------ housing
-class Housing(QWidget):
-    """matte grey printer body; children sit on it"""
-    def paintEvent(self, _):
-        p = QPainter(self)
-        p.fillRect(self.rect(), T.HOUSING)
-        p.setPen(QPen(T.HOUSING_EDGE, 1)); p.drawLine(0, self.height() - 1, self.width(), self.height() - 1)
+def label(text="", size=14, color=None, weight=QFont.Weight.Normal, wrap=False):
+    l = QLabel(text); l.setFont(T.font(size, weight)); l.setWordWrap(wrap)
+    l.setStyleSheet("color: %s; background: transparent;" % (color or T.TEXT).name())
+    return l
 
 
-class Lamp(QWidget):
-    """recessed indicator lamp: off, ready (paper-white), on air (amber), fault (red)"""
-    COLORS = {"off": None, "ready": QColor("#D9D5C8"), "on_air": T.AMBER, "error": T.ERRATA}
+def title(text):    return label(text, 20, weight=QFont.Weight.DemiBold)
+def subtitle(text): return label(text, 14, weight=QFont.Weight.DemiBold)
+def caption(text, wrap=True): return label(text, 12, T.TEXT_3, wrap=wrap)
 
-    def __init__(self, parent=None):
-        super().__init__(parent); self.setFixedSize(18, 18); self._state = "off"; self.setAccessibleName("Status")
 
-    def set_state(self, state):
-        if state != self._state: self._state = state; self.update()
+def button(text, accent=False, link=False):
+    b = QPushButton(text); b.setFont(T.font(14)); b.setCursor(Qt.CursorShape.PointingHandCursor)
+    if accent: b.setObjectName("accent")
+    if link: b.setObjectName("link")
+    return b
+
+
+def _animate(owner, start, end, on_value, ms=140):
+    if T.reduced_motion():
+        on_value(end); return None
+    a = QVariantAnimation(owner); a.setStartValue(float(start)); a.setEndValue(float(end)); a.setDuration(ms)
+    a.setEasingCurve(QEasingCurve.Type.OutCubic); a.valueChanged.connect(on_value)
+    a.start(QVariantAnimation.DeletionPolicy.DeleteWhenStopped)
+    return a
+
+
+class Card(QWidget):
+    """rounded surface one step above the window"""
+    def __init__(self, parent=None, padding=(16, 14, 16, 14), spacing=12):
+        super().__init__(parent)
+        self.box = QVBoxLayout(self); self.box.setContentsMargins(*padding); self.box.setSpacing(spacing)
 
     def paintEvent(self, _):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        c = QPointF(9, 9)
-        p.setPen(Qt.PenStyle.NoPen); p.setBrush(T.SLOT); p.drawEllipse(c, 8.5, 8.5)          # bezel hole
-        col = self.COLORS[self._state]
-        if col is None:
-            p.setBrush(QColor("#2B2E2C")); p.drawEllipse(c, 5.5, 5.5); return
-        g = QRadialGradient(QPointF(7.5, 7.5), 7)
-        g.setColorAt(0, col.lighter(135)); g.setColorAt(0.6, col); g.setColorAt(1, col.darker(160))
-        p.setBrush(g); p.drawEllipse(c, 5.5, 5.5)
+        p.setPen(QPen(T.CARD_STROKE, 1)); p.setBrush(T.CARD)
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), T.RADIUS_CARD, T.RADIUS_CARD)
 
 
-class HousingKey(QAbstractButton):
-    """moulded key on the printer housing; checkable keys show a lit bar when latched"""
-    def __init__(self, text, parent=None, checkable=False, accent=False):
-        super().__init__(parent); self.setText(text); self.setCheckable(checkable); self._accent = accent; self.setAccessibleName(text)
+class Divider(QWidget):
+    def __init__(self):
+        super().__init__(); self.setFixedHeight(1)
+
+    def paintEvent(self, _):
+        QPainter(self).fillRect(self.rect(), T.DIVIDER)
+
+
+class SettingRow(QWidget):
+    """Windows-settings row: title (and description) on the left, a control on the right"""
+    def __init__(self, text, control=None, description=None, icon=None):
+        super().__init__()
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(14)
+        if icon:
+            ic = QLabel(icon); ic.setFont(T.icon_font(16)); ic.setFixedWidth(20)
+            ic.setStyleSheet("color: %s; background: transparent;" % T.TEXT.name()); row.addWidget(ic)
+        col = QVBoxLayout(); col.setSpacing(1)
+        self.title = label(text, 14); col.addWidget(self.title)
+        self.description = None
+        if description:
+            self.description = caption(description); col.addWidget(self.description)
+        row.addLayout(col, 1)
+        if control is not None:
+            if isinstance(control, QWidget): row.addWidget(control, 0, Qt.AlignmentFlag.AlignVCenter)
+            else: row.addLayout(control)
+        self.setMinimumHeight(36)
+
+
+class ToggleSwitch(QAbstractButton):
+    """Windows toggle switch with an On / Off label on its left"""
+    def __init__(self, on_text="", off_text="", parent=None):
+        super().__init__(parent); self.setCheckable(True); self._pos = 0.0
+        self._on_text, self._off_text = on_text, off_text
         self.setCursor(Qt.CursorShape.PointingHandCursor); self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setFont(T.font(11, QFont.Weight.DemiBold, 1.2)); self.setMinimumHeight(30)
-        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.setFont(T.font(14))
+        self.toggled.connect(lambda on: _animate(self, self._pos, 1.0 if on else 0.0, self._set_pos))
+
+    def setChecked(self, on):
+        super().setChecked(on); self._pos = 1.0 if on else 0.0; self.update()
+
+    def _set_pos(self, v):
+        self._pos = v; self.update()
+
+    def _text_w(self):
+        if not (self._on_text or self._off_text): return 0
+        fm = self.fontMetrics(); return max(fm.horizontalAdvance(self._on_text), fm.horizontalAdvance(self._off_text)) + 12
 
     def sizeHint(self):
-        from PySide6.QtCore import QSize
-        w = self.fontMetrics().horizontalAdvance(self.text().upper()) + 30
-        return QSize(max(w, 64), 30)
+        return QSize(40 + self._text_w(), 24)
 
     def enterEvent(self, e): self.update(); super().enterEvent(e)
     def leaveEvent(self, e): self.update(); super().leaveEvent(e)
 
     def paintEvent(self, _):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -1.5)
-        down = self.isDown()
-        face = T.KEY_DOWN if down else (T.KEY_FACE_HOVER if self.underMouse() and self.isEnabled() else T.KEY_FACE)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(T.HOUSING_EDGE); p.drawRoundedRect(r.translated(0, 1.5), 3, 3)               # key skirt
-        p.setBrush(face); p.drawRoundedRect(r.translated(0, 1 if down else 0), 3, 3)
-        lit = self.isChecked() or (self._accent and not self.isCheckable())
-        text_col = T.ON_HOUSING if (lit or self.underMouse()) else T.ON_HOUSING_SOFT
-        if not self.isEnabled(): text_col = QColor("#5E615C")
-        if self.isChecked():
-            p.setBrush(T.AMBER); p.drawRect(QRectF(r.left() + 10, r.bottom() - 5, r.width() - 20, 2))
+        tw = self._text_w(); on = self.isChecked(); en = self.isEnabled()
+        if tw:
+            p.setPen(T.TEXT if en else T.TEXT_DISABLED)
+            p.drawText(QRectF(0, 0, tw - 12, self.height()), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
+                       self._on_text if on else self._off_text)
+        r = QRectF(tw + 0.5, (self.height() - 20) / 2 + 0.5, 39, 19)
+        hover = self.underMouse() and en
+        if on:
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(T.ACCENT_HOVER if hover else T.ACCENT if en else T.TEXT_DISABLED)
+        else:
+            p.setPen(QPen(T.TEXT_2 if en else T.TEXT_DISABLED, 1)); p.setBrush(QColor("#2F2F2F") if hover else QColor("#272727"))
+        p.drawRoundedRect(r, 9.5, 9.5)
+        d = 12 if hover else 10
+        cx = r.left() + 10 + self._pos * 19
+        p.setPen(Qt.PenStyle.NoPen); p.setBrush(T.ON_ACCENT if on else (T.TEXT_2 if en else T.TEXT_DISABLED))
+        p.drawEllipse(QPointF(cx, r.center().y()), d / 2, d / 2)
         if self.hasFocus():
-            p.setBrush(Qt.BrushStyle.NoBrush); p.setPen(QPen(T.AMBER, 1.5)); p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 2.5, 2.5)
-        p.setPen(text_col); p.setFont(self.font())
-        p.drawText(r.translated(0, (1 if down else 0) - (2 if self.isChecked() else 0)), Qt.AlignmentFlag.AlignCenter, self.text())
+            p.setPen(QPen(T.TEXT, 2)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawRoundedRect(r.adjusted(-3, -3, 3, 3), 12, 12)
 
 
-class PaperSlot(QWidget):
-    """the dark slit the paper comes out of"""
-    def __init__(self, parent=None):
-        super().__init__(parent); self.setFixedHeight(10)
-
-    def paintEvent(self, _):
-        p = QPainter(self)
-        p.fillRect(self.rect(), T.HOUSING)
-        p.fillRect(14, 2, self.width() - 28, 5, T.SLOT)
-
-
-# ------------------------------------------------------------------------------------ paper
-class PaperStrip(QWidget):
-    """thermal paper strip hanging out of the printer, torn off at the bottom"""
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setContentsMargins(14 + 22, 6, 14 + 22, 26)
-
-    def paintEvent(self, _):
-        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillRect(self.rect(), T.HOUSING)
-        x0, x1, bottom = 14, self.width() - 14, self.height() - 12
-        path = QPainterPath(); path.moveTo(x0, 0); path.lineTo(x1, 0); path.lineTo(x1, bottom)
-        step = 6.0; n = int((x1 - x0) / step)                                                    # torn tear-bar edge
-        for i in range(n + 1):
-            x = x1 - i * step
-            path.lineTo(x - step / 2, bottom + (3 if i % 2 == 0 else 1.2)); path.lineTo(max(x - step, x0), bottom)
-        path.lineTo(x0, 0); path.closeSubpath()
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(0, 0, 0, 60)); p.drawPath(path.translated(0, 2))                       # shadow on the housing
-        p.setBrush(T.PAPER); p.drawPath(path)
-        from PySide6.QtGui import QLinearGradient
-        shade = QLinearGradient(0, 0, 0, 12)                                                    # paper curls out of the slot
-        shade.setColorAt(0, QColor(0, 0, 0, 40)); shade.setColorAt(1, QColor(0, 0, 0, 0))
-        p.setBrush(shade); p.drawRect(QRectF(x0, 0, x1 - x0, 12))
-
-
-class Rule(QWidget):
-    """printed hairline, optionally with a heading set into it:  -- RADIO -------- 1432Z"""
-    def __init__(self, left="", right="", parent=None, dashed=False):
-        super().__init__(parent); self._l, self._r, self._dashed = left, right, dashed
-        self.setFixedHeight(18 if (left or right) else 9); self.setFont(T.font(10, QFont.Weight.DemiBold, 1.4))
-
-    def set_text(self, left=None, right=None):
-        if left is not None: self._l = left
-        if right is not None: self._r = right
-        self.update()
-
-    def paintEvent(self, _):
-        p = QPainter(self); y = self.height() // 2
-        pen = QPen(T.INK if (self._l or self._r) else T.HAIRLINE, 1)
-        if self._dashed: pen.setDashPattern([3, 3])
-        fm = self.fontMetrics(); p.setFont(self.font())
-        lw = fm.horizontalAdvance(self._l.upper()) if self._l else 0
-        rw = fm.horizontalAdvance(self._r.upper()) if self._r else 0
-        x0 = (lw + 8) if lw else 0; x1 = self.width() - ((rw + 8) if rw else 0)
-        p.setPen(pen); p.drawLine(x0, y, x1, y)
-        p.setPen(T.INK)
-        if lw: p.drawText(0, 0, lw + 2, self.height(), Qt.AlignmentFlag.AlignVCenter, self._l)
-        if rw: p.drawText(self.width() - rw - 1, 0, rw + 1, self.height(), Qt.AlignmentFlag.AlignVCenter, self._r)
-
-
-def label(text="", size=12, soft=False, weight=QFont.Weight.Normal, caps=True, wrap=False, spacing=0.4):
-    l = QLabel(text); l.setFont(T.font(size, weight, spacing, caps))
-    l.setStyleSheet("color: %s; background: transparent;" % (T.INK_SOFT if soft else T.INK).name())
-    if wrap: l.setWordWrap(True)
-    return l
-
-
-class FieldKey(QAbstractButton):
-    """a printed field on the strip. latched = black-filled, unavailable = struck through"""
-    def __init__(self, text, parent=None, number=None, checkable=True):
-        super().__init__(parent); self.setText(text); self.setCheckable(checkable); self._number = number
-        self.edge_right = True; self.edge_bottom = True
-        self.setAccessibleName(text if number is None else "%d %s" % (number, text))
+class _Segment(QAbstractButton):
+    def __init__(self, text, parent=None):
+        super().__init__(parent); self.setText(text); self.setCheckable(True); self.setAccessibleName(text)
         self.setCursor(Qt.CursorShape.PointingHandCursor); self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setFont(T.font(12, QFont.Weight.Medium, 0.8)); self.setFixedHeight(30)
+        self.setFont(T.font(14)); self.setMinimumHeight(32)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
     def sizeHint(self):
-        from PySide6.QtCore import QSize
-        return QSize(self.fontMetrics().horizontalAdvance(self.text().upper()) + (34 if self._number else 20), 30)
+        return QSize(self.fontMetrics().horizontalAdvance(self.text()) + 28, 32)
 
     def minimumSizeHint(self):
-        from PySide6.QtCore import QSize
-        return QSize(self.fontMetrics().horizontalAdvance(self.text().upper()) + (26 if self._number else 12), 30)
+        return QSize(self.fontMetrics().horizontalAdvance(self.text()) + 16, 32)
 
     def enterEvent(self, e): self.update(); super().enterEvent(e)
     def leaveEvent(self, e): self.update(); super().leaveEvent(e)
@@ -174,249 +148,253 @@ class FieldKey(QAbstractButton):
         super().keyPressEvent(e)
 
     def paintEvent(self, _):
-        p = QPainter(self); W, H = self.width(), self.height()
-        r = QRectF(0.5, 0.5, W - (1 if self.edge_right else 0), H - (1 if self.edge_bottom else 0))
-        on, enabled = self.isChecked(), self.isEnabled()
-        if on and enabled: p.fillRect(QRectF(0, 0, W, H), T.INK)
-        elif self.underMouse() and enabled: p.fillRect(QRectF(0, 0, W, H), T.PAPER_HOVER)
-        pen = QPen(T.INK if enabled else T.HAIRLINE, 1); p.setPen(pen)
-        p.drawLine(QPointF(0.5, 0), QPointF(0.5, H)); p.drawLine(QPointF(0, 0.5), QPointF(W, 0.5))
-        if self.edge_right: p.drawLine(QPointF(W - 0.5, 0), QPointF(W - 0.5, H))
-        if self.edge_bottom: p.drawLine(QPointF(0, H - 0.5), QPointF(W, H - 0.5))
-        fg = T.PAPER if (on and enabled) else (T.INK if enabled else T.INK_SOFT)
-        f = QFont(self.font()); f.setStrikeOut(not enabled); p.setFont(f)
-        if self._number is not None:
-            nf = T.font(10, QFont.Weight.Bold); p.setFont(nf); p.setPen(fg)
-            p.drawText(QRectF(r.left() + 7, r.top(), 14, r.height()), Qt.AlignmentFlag.AlignVCenter, str(self._number))
-            p.setFont(f); p.drawText(r.adjusted(20, 0, 0, 0), Qt.AlignmentFlag.AlignCenter, self.text())
-        else:
-            p.setPen(fg); p.drawText(r, Qt.AlignmentFlag.AlignCenter, self.text())
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(self.rect()).adjusted(2, 2, -2, -2); on, en = self.isChecked(), self.isEnabled()
+        if on:
+            p.setPen(QPen(QColor("#454545"), 1)); p.setBrush(QColor("#3A3A3A") if en else QColor("#2E2E2E"))
+            p.drawRoundedRect(r, 4, 4)
+            if en:
+                p.setPen(Qt.PenStyle.NoPen); p.setBrush(T.ACCENT)
+                p.drawRoundedRect(QRectF(r.center().x() - 8, r.bottom() - 3, 16, 3), 1.5, 1.5)
+        elif self.underMouse() and en:
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor("#2A2A2A")); p.drawRoundedRect(r, 4, 4)
+        p.setPen(T.TEXT if (on and en) else T.TEXT_2 if en else T.TEXT_DISABLED)
+        p.drawText(r.adjusted(0, -1, 0, -1), Qt.AlignmentFlag.AlignCenter, self.text())
         if self.hasFocus():
-            p.setPen(QPen(T.AMBER, 2)); p.drawRect(r.adjusted(1.5, 1.5, -1.5, -1.5))
+            p.setPen(QPen(T.TEXT, 2)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawRoundedRect(r.adjusted(-1, -1, 1, 1), 5, 5)
 
 
-class FieldGroup(QWidget):
-    """one exclusive row of printed fields that share their borders"""
+class Segmented(QWidget):
+    """one choice out of a few, all visible (role, aircraft, flight phase, language)"""
     changed = Signal(object)
 
-    def __init__(self, items, numbered=False, parent=None):
+    def __init__(self, items, columns=None, parent=None):
         super().__init__(parent)
-        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(0)
+        g = QGridLayout(self); g.setContentsMargins(2, 2, 2, 2); g.setSpacing(0)
+        cols = columns or len(items)
         self.group = QButtonGroup(self); self.group.setExclusive(True); self.keys = {}
         for i, (value, text) in enumerate(items):
-            k = FieldKey(text, number=(value if numbered else None)); self.keys[value] = k
-            k.edge_right = i == len(items) - 1
-            self.group.addButton(k); row.addWidget(k, 1)
+            k = _Segment(text); self.keys[value] = k; self.group.addButton(k)
+            g.addWidget(k, i // cols, i % cols)
             k.clicked.connect(lambda _c=False, v=value: self.changed.emit(v))
+        for c in range(cols): g.setColumnStretch(c, 1)
 
     def set_value(self, value):
         k = self.keys.get(value)
         if k and not k.isChecked(): k.setChecked(True)
 
-
-class FieldGrid(QWidget):
-    """exclusive fields in an even grid whose rules line up across rows (flight phases)"""
-    changed = Signal(object)
-
-    def __init__(self, items, columns=3, numbered=True, parent=None):
-        super().__init__(parent)
-        from PySide6.QtWidgets import QGridLayout
-        g = QGridLayout(self); g.setContentsMargins(0, 0, 0, 0); g.setSpacing(0)
-        self.group = QButtonGroup(self); self.group.setExclusive(True); self.keys = {}
-        rows = (len(items) + columns - 1) // columns
-        for i, (value, text) in enumerate(items):
-            r, c = divmod(i, columns)
-            k = FieldKey(text, number=(value if numbered else None)); self.keys[value] = k
-            k.edge_right = c == columns - 1; k.edge_bottom = r == rows - 1
-            self.group.addButton(k); g.addWidget(k, r, c)
-            k.clicked.connect(lambda _c=False, v=value: self.changed.emit(v))
-        for c in range(columns): g.setColumnStretch(c, 1)
-
-    def set_value(self, value):
-        k = self.keys.get(value)
-        if k and not k.isChecked(): k.setChecked(True)
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(QPen(QColor("#3A3A3A"), 1)); p.setBrush(T.SUBTLE)
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 6, 6)
 
 
-def key_row(*keys):
-    """action fields side by side sharing their rules"""
-    row = QHBoxLayout(); row.setSpacing(0); row.setContentsMargins(0, 0, 0, 0)
-    for i, k in enumerate(keys):
-        k.edge_right = i == len(keys) - 1; row.addWidget(k, 1)
-    return row
+class Slider(QSlider):
+    """Fluent slider working on a real value range"""
+    STEPS = 200
 
-
-class PrintedScale(QSlider):
-    """slider printed as a ruled scale with a black index mark"""
-    def __init__(self, lo, hi, value, steps=100, parent=None):
+    def __init__(self, lo, hi, value, parent=None):
         super().__init__(Qt.Orientation.Horizontal, parent)
-        self._lo, self._hi, self._steps = lo, hi, steps
-        self.setRange(0, steps); self.setPageStep(steps // 10); self.setSingleStep(max(1, steps // 50))
-        self.setFixedHeight(26); self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.lo, self.hi = float(lo), float(hi)
+        self.setRange(0, self.STEPS); self.setSingleStep(5); self.setPageStep(20)
+        self.setFixedHeight(32); self.setCursor(Qt.CursorShape.PointingHandCursor); self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.set_real(value)
 
-    def real(self):
-        return self._lo + (self._hi - self._lo) * self.value() / self._steps
+    def real(self):   return self.lo + (self.hi - self.lo) * self.value() / self.STEPS
+    def set_real(self, v): self.setValue(round((float(v) - self.lo) / (self.hi - self.lo) * self.STEPS))
 
-    def set_real(self, v):
-        self.blockSignals(True)
-        self.setValue(round((min(max(v, self._lo), self._hi) - self._lo) / (self._hi - self._lo) * self._steps))
-        self.blockSignals(False); self.update()
-
-    def _x(self, frac):
-        return 6 + frac * (self.width() - 12)
+    def _x(self, v):  return 10 + (self.width() - 20) * v / self.STEPS
 
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
-            self.setValue(round(min(max((e.position().x() - 6) / (self.width() - 12), 0), 1) * self._steps)); self.setSliderDown(True)
-        e.accept()
+            self._drag = True; self._set_from(e.position().x()); e.accept()
 
     def mouseMoveEvent(self, e):
-        if self.isSliderDown():
-            self.setValue(round(min(max((e.position().x() - 6) / (self.width() - 12), 0), 1) * self._steps))
-        e.accept()
+        if getattr(self, "_drag", False): self._set_from(e.position().x())
 
     def mouseReleaseEvent(self, e):
-        self.setSliderDown(False); e.accept()
+        self._drag = False; self.update()
+
+    def _set_from(self, x):
+        self.setValue(round(max(0.0, min(1.0, (x - 10) / max(1, self.width() - 20))) * self.STEPS))
+
+    def enterEvent(self, e): self.update(); super().enterEvent(e)
+    def leaveEvent(self, e): self.update(); super().leaveEvent(e)
 
     def paintEvent(self, _):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        h = self.height(); base = h - 7
-        frac = self.value() / self._steps
-        for i in range(41):                                                         # ruled scale
-            x = round(self._x(i / 40)) + 0.5
-            tall = 9 if i % 10 == 0 else (6 if i % 5 == 0 else 3)
-            p.setPen(QPen(T.INK if i / 40 <= frac + 1e-6 else T.HAIRLINE.darker(115), 1))
-            p.drawLine(QPointF(x, base), QPointF(x, base - tall))
-        p.setPen(QPen(T.INK, 1)); p.drawLine(QPointF(self._x(0), base + 0.5), QPointF(self._x(1), base + 0.5))
-        x = self._x(frac)                                                           # index mark
-        p.setPen(Qt.PenStyle.NoPen); p.setBrush(T.INK)
-        tri = QPainterPath(); tri.moveTo(x - 5, base + 7); tri.lineTo(x + 5, base + 7); tri.lineTo(x, base + 1); tri.closeSubpath()
-        p.drawPath(tri); p.drawRect(QRectF(x - 1, 2, 2, base - 1))
+        cy = self.height() / 2; x = self._x(self.value()); en = self.isEnabled()
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(T.TRACK); p.drawRoundedRect(QRectF(10, cy - 2, self.width() - 20, 4), 2, 2)
+        p.setBrush(T.ACCENT if en else T.TEXT_DISABLED); p.drawRoundedRect(QRectF(10, cy - 2, x - 10, 4), 2, 2)
+        p.setBrush(QColor("#454545")); p.setPen(QPen(QColor("#3A3A3A"), 1)); p.drawEllipse(QPointF(x, cy), 10, 10)
+        inner = 4.5 if getattr(self, "_drag", False) else 7 if self.underMouse() else 6
+        p.setPen(Qt.PenStyle.NoPen); p.setBrush(T.ACCENT if en else T.TEXT_DISABLED); p.drawEllipse(QPointF(x, cy), inner, inner)
         if self.hasFocus():
-            p.setBrush(Qt.BrushStyle.NoBrush); p.setPen(QPen(T.AMBER, 2)); p.drawRect(QRectF(x - 7, 1, 14, h - 2))
+            p.setPen(QPen(T.TEXT, 2)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawEllipse(QPointF(x, cy), 13, 13)
 
 
 class LevelMeter(QWidget):
-    """microphone level printed as a row of cells; cells above -12 dBFS print amber"""
+    """microphone level: a slim bar with peak hold"""
     def __init__(self, parent=None):
-        super().__init__(parent); self.setFixedHeight(14); self._v = 0.0; self._peak = 0.0
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        super().__init__(parent); self.setFixedHeight(12); self._level = 0.0; self._peak = 0.0
 
-    def set_level(self, frac):
-        self._v = frac; self._peak = max(frac, self._peak - 0.02); self.update()
+    def set_level(self, v):
+        v = max(0.0, min(1.0, v)); self._level = v
+        self._peak = v if v > self._peak else max(0.0, self._peak - 0.015); self.update()
 
     def paintEvent(self, _):
-        p = QPainter(self)
-        n = 40; gap = 2; w = (self.width() - gap * (n - 1)) / n
-        lit = round(self._v * n); peak = round(self._peak * n)
-        for i in range(n):
-            x = i * (w + gap); r = QRectF(x, 1, w, self.height() - 2)
-            hot = i >= n * 0.8
-            if i < lit: p.fillRect(r, T.AMBER if hot else T.INK)
-            elif i == peak - 1 and peak > lit: p.fillRect(r, T.INK_SOFT)
-            else: p.fillRect(QRectF(x, self.height() - 4, w, 2), T.HAIRLINE)
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setPen(Qt.PenStyle.NoPen)
+        r = QRectF(0, (self.height() - 4) / 2, self.width(), 4)
+        p.setBrush(T.TRACK); p.drawRoundedRect(r, 2, 2)
+        if self._level > 0.01:
+            p.setBrush(T.ACCENT); p.drawRoundedRect(QRectF(r.left(), r.top(), r.width() * self._level, 4), 2, 2)
+        if self._peak > 0.02:
+            x = r.width() * self._peak; p.setBrush(T.TEXT); p.drawRoundedRect(QRectF(x - 1.5, 1, 3, self.height() - 2), 1.5, 1.5)
 
 
-class CheckField(QAbstractButton):
-    """printed tick box  [X]  label"""
-    def __init__(self, text, parent=None):
-        super().__init__(parent); self.setText(text); self.setCheckable(True); self.setAccessibleName(text)
-        self.setCursor(Qt.CursorShape.PointingHandCursor); self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setFont(T.font(12, QFont.Weight.Normal, 0.3, caps=False)); self.setMinimumHeight(24)
-        sp = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred); sp.setHeightForWidth(True); self.setSizePolicy(sp)
+class InfoBar(QWidget):
+    """Windows info bar: severity icon, message and an optional action button"""
+    ICON = {"info": (T.I_INFO, T.ACCENT), "success": (T.I_CHECK_CIRCLE, T.SUCCESS), "warn": (T.I_WARN, T.WARNING), "error": (T.I_ERROR, T.ERROR)}
 
-    def _text_rect(self, w):
-        return self.fontMetrics().boundingRect(0, 0, max(w - 24, 40), 10000, Qt.TextFlag.TextWordWrap, self.text())
+    def __init__(self, parent=None):
+        super().__init__(parent); self._level = "info"
+        row = QHBoxLayout(self); row.setContentsMargins(14, 11, 12, 11); row.setSpacing(12)
+        self.icon = QLabel(); self.icon.setFont(T.icon_font(16)); self.icon.setFixedWidth(18)
+        self.icon.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
+        row.addWidget(self.icon, 0, Qt.AlignmentFlag.AlignTop)
+        self.text = label("", 14, wrap=True); row.addWidget(self.text, 1)
+        self.action = button(""); self.action.hide(); row.addWidget(self.action, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._on_action = None; self.action.clicked.connect(lambda: self._on_action and self._on_action())
+        self.hide()
 
-    def hasHeightForWidth(self): return True
+    def show_message(self, text, level="info", action=None, on_action=None):
+        self._level = level; self.text.setText(text)
+        glyph, col = self.ICON.get(level, self.ICON["info"])
+        self.icon.setText(glyph); self.icon.setStyleSheet("color: %s; background: transparent; padding-top: 2px;" % col.name())
+        self._on_action = on_action
+        if action:
+            self.action.setText(action); self.action.show()
+        else:
+            self.action.hide()
+        self.setVisible(bool(text)); self.update()
 
-    def heightForWidth(self, w):
-        return max(24, self._text_rect(w).height() + 6)
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(QPen(QColor("#353535") if self._level == "info" else T.CARD_STROKE, 1)); p.setBrush(T.INFO_BG.get(self._level, T.CARD))
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 6, 6)
+
+
+class SelectorBar(QWidget):
+    """Windows 11 selector bar: text items, the selected one with an accent pill underneath"""
+    changed = Signal(int)
+
+    def __init__(self, items, parent=None):
+        super().__init__(parent); self.items = items; self.current = 0; self._hover = -1; self._rects = []
+        self.setFont(T.font(14)); self.setFixedHeight(40); self.setMouseTracking(True)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus); self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAccessibleName(" / ".join(items))
+
+    def set_current(self, i):
+        self.current = i; self.update()
+
+    def _layout(self):
+        fm = self.fontMetrics(); x = 0; self._rects = []
+        for t in self.items:
+            w = fm.horizontalAdvance(t) + 24; self._rects.append(QRectF(x, 2, w, self.height() - 4)); x += w + 4
+        return self._rects
 
     def sizeHint(self):
-        from PySide6.QtCore import QSize
-        return QSize(200, self.heightForWidth(200))
+        r = self._layout(); return QSize(int(r[-1].right()) + 2, 40)
 
-    def minimumSizeHint(self):
-        from PySide6.QtCore import QSize
-        return QSize(120, 24)
+    def mouseMoveEvent(self, e):
+        h = next((i for i, r in enumerate(self._layout()) if r.contains(e.position())), -1)
+        if h != self._hover: self._hover = h; self.update()
+
+    def leaveEvent(self, e):
+        self._hover = -1; self.update()
+
+    def mousePressEvent(self, e):
+        i = next((i for i, r in enumerate(self._layout()) if r.contains(e.position())), -1)
+        if i >= 0: self.current = i; self.update(); self.changed.emit(i)
+
+    def keyPressEvent(self, e):
+        if e.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right):
+            i = (self.current + (1 if e.key() == Qt.Key.Key_Right else -1)) % len(self.items)
+            self.current = i; self.update(); self.changed.emit(i)
+        else: super().keyPressEvent(e)
 
     def paintEvent(self, _):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        enabled = self.isEnabled(); box = QRectF(0.5, 5.5, 14, 14)
-        p.setPen(QPen(T.INK if enabled else T.HAIRLINE, 1)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawRect(box)
-        if self.isChecked():
-            p.setPen(QPen(T.INK if enabled else T.INK_SOFT, 1.8))
-            p.drawLine(box.topLeft() + QPointF(3.5, 3.5), box.bottomRight() - QPointF(3.5, 3.5))
-            p.drawLine(QPointF(box.right() - 3.5, box.top() + 3.5), QPointF(box.left() + 3.5, box.bottom() - 3.5))
+        for i, (t, r) in enumerate(zip(self.items, self._layout())):
+            if i == self._hover and i != self.current:
+                p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor("#2D2D2D")); p.drawRoundedRect(r, 4, 4)
+            sel = i == self.current
+            p.setFont(T.font(14, QFont.Weight.DemiBold if sel else QFont.Weight.Normal))
+            p.setPen(T.TEXT if sel else T.TEXT_2); p.drawText(r.adjusted(0, -3, 0, -3), Qt.AlignmentFlag.AlignCenter, t)
+            if sel:
+                p.setPen(Qt.PenStyle.NoPen); p.setBrush(T.ACCENT)
+                p.drawRoundedRect(QRectF(r.center().x() - 8, r.bottom() - 4, 16, 3), 1.5, 1.5)
+            if sel and self.hasFocus():
+                p.setPen(QPen(T.TEXT, 2)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 4, 4)
+
+
+class IconToggle(QAbstractButton):
+    """small checkable icon button (pin = always on top)"""
+    def __init__(self, glyph_off, glyph_on, tip, parent=None):
+        super().__init__(parent); self.setCheckable(True); self._g = (glyph_off, glyph_on)
+        self.setToolTip(tip); self.setAccessibleName(tip); self.setFixedSize(36, 32)
+        self.setCursor(Qt.CursorShape.PointingHandCursor); self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+    def enterEvent(self, e): self.update(); super().enterEvent(e)
+    def leaveEvent(self, e): self.update(); super().leaveEvent(e)
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(self.rect()).adjusted(1, 1, -1, -1); on = self.isChecked()
+        if on:
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor("#1F3A47") if not self.underMouse() else QColor("#24485A")); p.drawRoundedRect(r, 4, 4)
+        elif self.underMouse():
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor("#2D2D2D")); p.drawRoundedRect(r, 4, 4)
+        p.setFont(T.icon_font(16)); p.setPen(T.ACCENT if on else T.TEXT_2)
+        p.drawText(r, Qt.AlignmentFlag.AlignCenter, self._g[1] if on else self._g[0])
         if self.hasFocus():
-            p.setPen(QPen(T.AMBER, 2)); p.drawRect(box.adjusted(-2, -2, 2, 2))
-        f = QFont(self.font()); f.setStrikeOut(not enabled); p.setFont(f)
-        p.setPen(T.INK if enabled else T.INK_SOFT)
-        p.drawText(QRectF(24, 3, self.width() - 24, self.height() - 3), Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, self.text())
+            p.setPen(QPen(T.TEXT, 2)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawRoundedRect(r, 4, 4)
 
 
-class Errata(QWidget):
-    """red rubber stamp for problems, black print for notes"""
+class StatusDot(QWidget):
+    COLORS = {"off": QColor("#6E6E6E"), "ready": T.SUCCESS, "on_air": T.ACCENT, "error": T.ERROR}
+
     def __init__(self, parent=None):
-        super().__init__(parent); self._text = ""; self._level = "info"
-        self.setFont(T.font(12, QFont.Weight.Medium, 0.3, caps=False))
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setFixedHeight(12 + 4 * self.fontMetrics().lineSpacing())
+        super().__init__(parent); self.setFixedSize(10, 10); self._state = "off"
 
-    def set_message(self, text, level):
-        self._text, self._level = text, level; self.update()
-
-    def _lines(self, width):
-        fm = self.fontMetrics(); words = self._text.split(); lines = []; cur = ""
-        for w in words:
-            t = (cur + " " + w).strip()
-            if fm.horizontalAdvance(t) > width and cur: lines.append(cur); cur = w
-            else: cur = t
-        if cur: lines.append(cur)
-        return lines
-
+    def set_state(self, s):
+        if s != self._state: self._state = s; self.update()
 
     def paintEvent(self, _):
-        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        stamp = self._level != "info"
-        x = 0
-        if stamp:
-            col = T.ERRATA if self._level == "error" else T.INK
-            word = "ERRATA" if self._level == "error" else "NOTE"
-            p.save(); p.translate(40, 18); p.rotate(-4)
-            r = QRectF(-38, -11, 76, 22)
-            p.setPen(QPen(col, 1.6)); p.drawRect(r); p.setFont(T.font(11, QFont.Weight.Bold, 2)); p.drawText(r, Qt.AlignmentFlag.AlignCenter, word)
-            p.restore(); x = 96
-        p.setFont(self.font()); p.setPen(T.ERRATA if self._level == "error" else T.INK)
-        y = 7 + self.fontMetrics().ascent()
-        for line in self._lines(self.width() - x):
-            p.drawText(x, y, line); y += self.fontMetrics().lineSpacing()
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(self.COLORS.get(self._state, self.COLORS["off"])); p.drawEllipse(QRectF(0, 0, 10, 10))
 
 
-class PrintLog(QWidget):
-    """the newest lines the printer has put out; a new line prints character by character"""
-    def __init__(self, lines=3, parent=None):
-        super().__init__(parent); self._lines = []; self._max = lines; self._typed = 0
-        self.setFont(T.font(11, QFont.Weight.Normal, 0.6))
-        self.setFixedHeight(self.fontMetrics().lineSpacing() * lines + 4)
-        self._timer = QTimer(self); self._timer.setInterval(22); self._timer.timeout.connect(self._step)
+class KeyCap(QLabel):
+    """a keyboard key as shown in Windows shortcut lists"""
+    def __init__(self, text):
+        super().__init__(text); self.setFont(T.font(12)); self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setStyleSheet("background: #383838; color: #FFFFFF; border: 1px solid #454545; border-bottom-color: #505050;"
+                           "border-radius: 4px; padding: 2px 7px;")
 
-    def print_line(self, text):
-        if self._lines and self._lines[-1] == text: return
-        self._lines = (self._lines + [text])[-self._max:]; self._typed = 0; self._timer.start()
 
-    def _step(self):
-        self._typed += 1
-        if self._typed >= len(self._lines[-1]): self._timer.stop()
-        self.update()
+class StepIndicator(QWidget):
+    """'Step 2 of 5' progress: one pill per step"""
+    def __init__(self, count, parent=None):
+        super().__init__(parent); self.count = count; self.current = 0; self.setFixedHeight(4)
+
+    def set_step(self, i):
+        self.current = i; self.update()
 
     def paintEvent(self, _):
-        p = QPainter(self); p.setFont(self.font()); fm = self.fontMetrics()
-        y = self.height() - 2 - fm.descent() - (len(self._lines) - 1) * fm.lineSpacing()
-        for i, line in enumerate(self._lines):
-            last = i == len(self._lines) - 1
-            p.setPen(T.INK if last else T.INK_SOFT)
-            shown = line[:self._typed] if (last and self._timer.isActive()) else line
-            p.drawText(0, y, fm.elidedText(shown, Qt.TextElideMode.ElideRight, self.width()))
-            y += fm.lineSpacing()
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setPen(Qt.PenStyle.NoPen)
+        gap = 6; w = (self.width() - gap * (self.count - 1)) / self.count
+        for i in range(self.count):
+            p.setBrush(T.ACCENT if i <= self.current else QColor("#3D3D3D"))
+            p.drawRoundedRect(QRectF(i * (w + gap), 0, w, 4), 2, 2)

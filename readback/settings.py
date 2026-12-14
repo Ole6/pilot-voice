@@ -30,6 +30,7 @@ class Settings:
     close_to_tray: bool = True
     hotkeys: bool = True                # Ctrl + left Alt + digit works in games
     setup_offered: bool = False
+    always_on_top: bool = False         # window stays above all others
     # radio
     role: str = "pilot"                 # "pilot" or "atc"
     aircraft: str = "airliner"          # "airliner" or "cessna"
