@@ -1,4 +1,4 @@
-"""Pilot Funk main window, tray icon and program start."""
+"""Readback main window, tray icon and program start."""
 import argparse
 import logging
 import logging.handlers
@@ -17,7 +17,7 @@ from .i18n import tr
 from .keyboard import KeyWatcher, PushToTalkDetector
 from .settings import Settings, data_dir
 
-log = logging.getLogger("pilotfunk")
+log = logging.getLogger("readback")
 SOUND_DEFAULTS = Settings()
 
 GREEN, RED, GREY, ORANGE = "#1f9d55", "#d93025", "#9aa0a6", "#e37400"
@@ -39,7 +39,7 @@ class App:
         self.root = tk.Tk()
         self.root.withdraw()
         self.root.title(APP_NAME)
-        self.icon = system.resource("pilot-funk.ico")
+        self.icon = system.resource("readback.ico")
         try: self.root.iconbitmap(default=self.icon)
         except tk.TclError: self.icon = None
         self.root.resizable(False, False)
@@ -209,7 +209,7 @@ class App:
             from PIL import Image
         except ImportError:
             log.info("pystray not available - no tray icon"); return
-        try: image = Image.open(system.resource("pilot-funk.png"))
+        try: image = Image.open(system.resource("readback.png"))
         except OSError: image = Image.new("RGB", (64, 64), "#1f6feb")
         menu = pystray.Menu(
             pystray.MenuItem(tr("tray_show"), lambda: self.post(self.show), default=True),
@@ -218,7 +218,7 @@ class App:
             pystray.MenuItem(tr("role_atc"), lambda: self.post(self.set_role, "atc"), checked=lambda i: self.s.role == "atc", radio=True),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(tr("tray_quit"), lambda: self.post(self.quit)))
-        self._tray = pystray.Icon("PilotFunk", image, APP_NAME, menu)
+        self._tray = pystray.Icon("Readback", image, APP_NAME, menu)
         self._tray.run_detached()
 
     def _tray_title(self, text):
@@ -466,7 +466,7 @@ class App:
 
 # ====================================================================== start
 def _setup_logging():
-    handler = logging.handlers.RotatingFileHandler(os.path.join(data_dir(), "pilot-funk.log"), maxBytes=512_000,
+    handler = logging.handlers.RotatingFileHandler(os.path.join(data_dir(), "readback.log"), maxBytes=512_000,
                                                    backupCount=1, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root = logging.getLogger(); root.setLevel(logging.INFO); root.addHandler(handler)
@@ -474,7 +474,7 @@ def _setup_logging():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="pilotfunk", description="Aviation radio voice for Discord.")
+    parser = argparse.ArgumentParser(prog="readback", description="Aviation radio voice for Discord.")
     parser.add_argument("--minimized", action="store_true", help="start in the tray (used by autostart)")
     parser.add_argument("--setup", action="store_true", help="open the setup assistant")
     parser.add_argument("--version", action="version", version="%s %s" % (APP_NAME, __version__))
@@ -487,7 +487,7 @@ def main(argv=None):
     try:
         import ctypes
         ctypes.windll.shcore.SetProcessDpiAwareness(1)               # sharp text on high-DPI screens
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PilotFunk.App")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Readback.App")
     except Exception:
         pass
 

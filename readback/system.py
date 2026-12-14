@@ -21,7 +21,7 @@ FROZEN = getattr(sys, "frozen", False)
 
 def resource(name):
     base = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(base, "resources", name) if not FROZEN else os.path.join(base, "pilotfunk", "resources", name)
+    return os.path.join(base, "resources", name) if not FROZEN else os.path.join(base, "readback", "resources", name)
 
 
 def _powershell(args, env=None, timeout=60, script=None):
@@ -41,7 +41,7 @@ def launch_command(*args):
         parts = [sys.executable]
     else:
         pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-        launcher = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "PilotFunk.pyw")
+        launcher = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Readback.pyw")
         parts = [pythonw if os.path.exists(pythonw) else sys.executable, launcher]
     return " ".join('"%s"' % p for p in parts) + "".join(" " + a for a in args)
 
@@ -149,7 +149,7 @@ def download_vb_cable():
         if packs: url = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack%d.zip" % max(int(x) for x in packs)
     except Exception:
         log.warning("VB-Cable page not reachable, using the known package")
-    folder = tempfile.mkdtemp(prefix="pilotfunk_vbcable_"); archive = os.path.join(folder, "vbcable.zip")
+    folder = tempfile.mkdtemp(prefix="readback_vbcable_"); archive = os.path.join(folder, "vbcable.zip")
     with urllib.request.urlopen(url, timeout=60) as r, open(archive, "wb") as f: f.write(r.read())
     with zipfile.ZipFile(archive) as z:
         for n in z.namelist():

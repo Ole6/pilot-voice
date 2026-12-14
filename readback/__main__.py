@@ -1,4 +1,4 @@
-"""python -m pilotfunk"""
+"""python -m readback"""
 import sys
 
 from .app import main

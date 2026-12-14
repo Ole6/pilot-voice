@@ -1,9 +1,9 @@
-"""Draws the Pilot Funk icon (pilotfunk/resources/pilot-funk.ico and .png). Run: py tools/make_icon.py"""
+"""Draws the Readback icon (readback/resources/readback.ico and .png). Run: py tools/make_icon.py"""
 import os
 
 from PIL import Image, ImageDraw
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilotfunk", "resources")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "readback", "resources")
 S = 1024                                         # draw large, scale down for sharp edges
 
 
@@ -29,7 +29,7 @@ def draw():
 
 if __name__ == "__main__":
     big = draw()
-    big.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, "pilot-funk.png"))
-    big.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, "pilot-funk.ico"),
+    big.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, "readback.png"))
+    big.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, "readback.ico"),
                                                sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     print("icon written to", os.path.abspath(OUT))

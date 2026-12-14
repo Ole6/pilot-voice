@@ -6,8 +6,8 @@
 !/LICENSE
 !/THIRD_PARTY_NOTICES.md
 !/requirements.txt
-!/PilotFunk.pyw
-!/pilotfunk/
+!/Readback.pyw
+!/readback/
 !/installer/
 !/tests/
 !/tools/
@@ -15,4 +15,4 @@ __pycache__/
 *.pyc
 /installer/*
 !/installer/build.py
-!/installer/pilot-funk.iss
+!/installer/readback.iss

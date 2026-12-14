@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from pilotfunk.engine import BLOCK_SIZE, SAMPLE_RATE, RadioEngine
+from readback.engine import BLOCK_SIZE, SAMPLE_RATE, RadioEngine
 
 
 def voice(seconds, seed=1):

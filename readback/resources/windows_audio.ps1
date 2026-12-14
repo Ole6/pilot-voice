@@ -1,4 +1,4 @@
-# Pilot Funk - read the Windows audio devices and (only on request) set the default devices.
+# Readback - read the Windows audio devices and (only on request) set the default devices.
 #   windows_audio.ps1 list             -> JSON: all active devices + current defaults
 #   windows_audio.ps1 set <device id>  -> makes this device the default (all roles)
 param([string]$action = "list", [string]$id = "")

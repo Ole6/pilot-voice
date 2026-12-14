@@ -5,7 +5,7 @@
 First public release.
 
 - Real program window instead of a console: role, aircraft, flight phase, sound and device settings
-- Tray icon; closing the window keeps Pilot Funk running
+- Tray icon; closing the window keeps Readback running
 - Optional start with Windows (in the app and in the installer)
 - Setup assistant: VB-Cable download from vb-audio.com (signature checked), Windows default devices, microphone privacy
 - Test my voice: hear the radio effect on your own headphones without Discord

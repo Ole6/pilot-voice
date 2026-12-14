@@ -1,6 +1,6 @@
 # Third-party software
 
-The Windows installer of Pilot Funk bundles the following open-source components, unmodified.
+The Windows installer of Readback bundles the following open-source components, unmodified.
 Their licenses apply to them; the full texts are available at the linked project pages.
 
 | Component | License | Project |
@@ -16,10 +16,10 @@ Their licenses apply to them; the full texts are available at the linked project
 
 ## Not included: VB-CABLE
 
-Pilot Funk needs a virtual audio cable but does not include one. If you choose it in the setup
-assistant, Pilot Funk downloads the unmodified VB-CABLE package from the official website,
+Readback needs a virtual audio cable but does not include one. If you choose it in the setup
+assistant, Readback downloads the unmodified VB-CABLE package from the official website,
 checks VB-Audio's digital signature and starts VB-Audio's own setup.
 
 - Origin: www.vb-cable.com
 - VB-CABLE is donationware - all participations are welcome.
-- VB-CABLE is not part of Pilot Funk; VB-Audio's own license terms apply to it.
+- VB-CABLE is not part of Readback; VB-Audio's own license terms apply to it.
