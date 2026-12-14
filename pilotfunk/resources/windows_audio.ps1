@@ -1,7 +1,7 @@
-# Pilot Funk - Windows-Audiogeraete lesen und (nur auf Wunsch) die Standardgeraete setzen.
-#   audio_geraete.ps1 liste                -> JSON: alle aktiven Geraete + aktuelle Standardgeraete
-#   audio_geraete.ps1 setze <Geraete-ID>   -> macht dieses Geraet zum Standard (alle Rollen)
-param([string]$aktion = "liste", [string]$id = "")
+# Pilot Funk - read the Windows audio devices and (only on request) set the default devices.
+#   windows_audio.ps1 list             -> JSON: all active devices + current defaults
+#   windows_audio.ps1 set <device id>  -> makes this device the default (all roles)
+param([string]$action = "list", [string]$id = "")
 $ErrorActionPreference = "Stop"
 Add-Type -TypeDefinition @"
 using System;
@@ -52,26 +52,26 @@ public static class PfAudio {
     PropVariant v; s.GetValue(ref k, out v);
     return v.vt == 31 ? Marshal.PtrToStringUni(v.p) : "";
   }
-  public static string Liste() {
+  public static string List() {
     var e = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
-    var teile = new List<string>();
+    var parts = new List<string>();
     for (int flow = 0; flow < 2; flow++) {
       IMMDeviceCollection c; e.EnumAudioEndpoints(flow, 1, out c);
       int n; c.GetCount(out n);
       for (int i = 0; i < n; i++) {
         IMMDevice d; c.Item(i, out d); string id; d.GetId(out id);
-        teile.Add("{\"art\":\"" + (flow == 0 ? "wiedergabe" : "aufnahme") + "\",\"id\":" + Js(id) + ",\"name\":" + Js(Name(d)) + "}");
+        parts.Add("{\"flow\":\"" + (flow == 0 ? "render" : "capture") + "\",\"id\":" + Js(id) + ",\"name\":" + Js(Name(d)) + "}");
       }
     }
-    string std = "";
+    string defaults = "";
     for (int flow = 0; flow < 2; flow++) {
       IMMDevice d; string id = "";
       if (e.GetDefaultAudioEndpoint(flow, 0, out d) == 0) d.GetId(out id);
-      std += (flow == 0 ? "\"std_wiedergabe\":" : ",\"std_aufnahme\":") + Js(id);
+      defaults += (flow == 0 ? "\"default_render\":" : ",\"default_capture\":") + Js(id);
     }
-    return "{\"geraete\":[" + string.Join(",", teile) + "]," + std + "}";
+    return "{\"devices\":[" + string.Join(",", parts) + "]," + defaults + "}";
   }
-  public static void Setze(string id) {
+  public static void SetDefault(string id) {
     var p = (IPolicyConfig)new PolicyConfigCom();
     for (int role = 0; role < 3; role++) Marshal.ThrowExceptionForHR(p.SetDefaultEndpoint(id, role));
   }
@@ -80,6 +80,6 @@ public static class PfAudio {
   }
 }
 "@
-if ($aktion -eq "liste") { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [PfAudio]::Liste() }
-elseif ($aktion -eq "setze" -and $id) { [PfAudio]::Setze($id); "ok" }
-else { throw "unbekannte Aktion" }
+if ($action -eq "list") { [Console]::OutputEncoding = [Text.Encoding]::UTF8; [PfAudio]::List() }
+elseif ($action -eq "set" -and $id) { [PfAudio]::SetDefault($id); "ok" }
+else { throw "unknown action" }

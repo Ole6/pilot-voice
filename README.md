@@ -1,34 +1,37 @@
-# Pilot Funk
+<p align="center"><img src="pilotfunk/resources/pilot-funk.png" width="96" alt="Pilot Funk icon"></p>
 
-**Aviation radio voice for Discord - for pilots and air traffic controllers.**
-**Flugfunk-Stimme für Discord - für Piloten und Fluglotsen.** ([Deutsch weiter unten](#deutsch))
+<h1 align="center">Pilot Funk</h1>
 
-Pilot Funk runs between your microphone and Discord and makes you sound like real VHF aviation radio.
-It is not a sound filter with recorded effects: it simulates the whole radio link - transmitter,
-AM carrier, receiver with AGC and squelch. The click when you key up and the short burst of noise
-when you release come out of that simulation.
+<p align="center"><b>Aviation radio voice for Discord - for pilots and air traffic controllers.</b><br>
+Flugfunk-Stimme für Discord - für Piloten und Fluglotsen. <a href="#deutsch">Deutsch ↓</a></p>
 
-- **Pilot** - radio voice with engine and cabin background that follows the flight phase
-  (gate, taxi, climb, cruise, descent, approach). Airliner or Cessna.
+---
+
+Pilot Funk sits between your microphone and Discord and makes you sound like real VHF aviation radio.
+It is not a filter with recorded effects: it simulates the complete radio link - transmitter, AM carrier,
+receiver with automatic gain control and squelch. The click when you key the mic and the short burst of
+noise when you release it come out of that simulation.
+
+- **Pilot** - radio voice with engine and cabin noise that follows the flight phase (gate, taxi, climb,
+  cruise, descent, approach). Airliner or Cessna.
 - **ATC** - the controller as heard over the radio in the cockpit: quiet noise floor, key click, squelch tail.
-- **Works with your Discord push-to-talk key** - Pilot Funk finds the key by itself.
+- **Works with your Discord push-to-talk key** - Pilot Funk finds the key by itself. Without a key, your voice keys the transmitter.
 - **Learns your microphone** - removes its noise between words and evens out the tone of your voice.
-- Windows 10/11, 64 bit.
+- **Runs in the background** - a small window and a tray icon; optionally starts with Windows.
+- Windows 10/11 (64-bit). German and English.
 
-## Download and install
+## Install
 
-1. Download **`PilotFunk-Setup-x.y.z.exe`** from [**Releases**](../../releases/latest).
-2. Run it. No administrator rights and no Python needed.
-   Windows may show *"Windows protected your PC"* because the program is new and not signed:
-   click **More info -> Run anyway**.
-3. At the end the **setup assistant** opens. It shows what is already fine and can do the rest for you -
-   every step is optional and only happens when you click *Run*:
+1. Download **`PilotFunk-Setup-x.y.z.exe`** from [**Releases**](../../releases/latest) and run it.
+   No administrator rights and no Python needed.
+   Windows may show *"Windows protected your PC"* because the program is new and not code-signed:
+   click **More info → Run anyway**.
+2. At the end Pilot Funk starts and opens the **setup assistant**. It shows what is already fine and can do
+   the rest for you - every step is optional and only happens when you click *Run*:
    - download and install the free virtual audio cable **VB-Cable** from vb-audio.com
-     (VB-Cable is made by VB-Audio, www.vb-cable.com, and is donationware)
-   - set your real microphone and headphones back as Windows defaults
+   - set your real microphone and headphones as Windows default devices
    - allow desktop apps to use the microphone
-   - start Pilot Funk with Windows
-4. In **Discord -> User Settings -> Voice & Video**:
+3. In **Discord → User Settings → Voice & Video**:
 
    | Setting | Value |
    |---|---|
@@ -37,50 +40,73 @@ when you release come out of that simulation.
    | Noise Suppression | None |
    | Echo Cancellation, Automatic Gain Control | off |
 
-   Pilot Funk does not change Discord's settings itself: they live in Discord's own files next to your
-   login data, and Discord does not allow other programs to modify them.
+That's it. Pilot Funk keeps running in the tray (next to the clock) when you close its window.
+Quit it with a right-click on the tray icon.
 
-5. Start **Pilot Funk** from the Start menu. Minimize the window - do not close it.
+## Using it
 
-## Keys
+| | |
+|---|---|
+| **Radio** tab | Pilot / ATC, aircraft, flight phase, push-to-talk key |
+| **Sound** tab | tone, noise levels, volume, *Test my voice* (hear yourself without Discord) |
+| **Settings** tab | devices, start with Windows, language, setup assistant |
 
-In the Pilot Funk window, or in the game with **Ctrl + left Alt + digit**:
+In the game, without switching windows: **Ctrl + left Alt +** `0` Pilot · `9` ATC · `1`-`6` flight phase · `7` Airliner · `8` Cessna
 
-| Key | | Key | |
-|---|---|---|---|
-| 9 | ATC | 0 | Pilot |
-| 1-6 | flight phase (pilot) | 7 / 8 | Airliner / Cessna |
-| b / d | tone brighter / darker | + / - | ATC noise louder / quieter |
-| p | teach the push-to-talk key again | | |
-
-All other settings: Start menu -> **Pilot Funk settings** (a text file - change a value, save, restart Pilot Funk).
-
-## Problems?
+## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Nobody hears me | Is the Pilot Funk window open? Is *CABLE Output* the input device in Discord? Hold your push-to-talk key while speaking. |
-| Continuous howl | The cable is being used as microphone. Run the setup assistant and set your real microphone as default. |
-| No click / no noise at the end | The window title must show *PTT key: ... (3x)* counting up. If not: press **p** in the window and hold your PTT key for 1 second. If the game runs as administrator, run Pilot Funk as administrator too. |
-| End noise cut off | Discord: Push to Talk release delay 300-600 ms. |
+| Nobody hears me | Is Pilot Funk running (green dot)? Is *CABLE Output* the input device in Discord? |
+| Status shows *Problem* | Read the message at the bottom of the window. Usually VB-Cable is missing (open the setup assistant) or another program uses the microphone exclusively. |
+| Continuous howl | The cable is set as microphone. In Pilot Funk → Settings choose your real microphone, or let the setup assistant fix the Windows defaults. |
+| No click / no noise burst at the end | Radio tab → push-to-talk key must show your key. If not: *Teach key* and hold your Discord PTT key for 1 second. If the game runs as administrator, run Pilot Funk as administrator too. |
+| End of the noise burst cut off | Discord: Push to Talk release delay 300-600 ms. |
 | Others hear no hiss, or the voice pumps | Discord: Noise Suppression *None*, Echo Cancellation and Automatic Gain Control off. |
-| Sounds odd right after starting | Normal: Pilot Funk learns your voice during the first sentences. |
-| Antivirus warning | False alarm: Pilot Funk checks which key you hold while speaking, to find your push-to-talk key. It only measures how long keys are held; what you type is never stored or sent. The full source code is in this repository. |
+| Sounds odd right after starting | Normal - Pilot Funk learns your voice during the first sentences. |
+| Antivirus warning | False alarm: to find your push-to-talk key, Pilot Funk checks which key is held while you speak. It only measures how long keys are held; what you type is never stored or sent. The complete source code is in this repository. |
+
+The log file is in `%APPDATA%\Pilot Funk` (Settings → *Open log folder*).
 
 ## Privacy
 
-Pilot Funk does not connect to the internet (only the setup assistant, and only if you choose to
-download VB-Cable). Your voice is processed live and not recorded. Settings are stored in
-`%APPDATA%\Pilot Funk`.
+Pilot Funk works offline. The only network access is the optional VB-Cable download in the setup
+assistant. Your voice is processed live and never recorded or stored. Settings are saved in
+`%APPDATA%\Pilot Funk\settings.json`.
 
-## Build it yourself
+## Development
 
-Requirements: Python 3, `py -m pip install numpy scipy sounddevice soundfile pyinstaller`, [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+```powershell
+py -m pip install -r requirements.txt
+pyw PilotFunk.pyw                 # start the app from source (no console)
+py -m pilotfunk                   # start with log output in the console
+py -m unittest discover tests     # run the tests
+```
 
-- Run from source: `Pilot Funk starten.bat` (settings at the top of `pilot_funk.py`)
-- Build the installer: `py installer\bauen.py` -> `installer\ausgabe\PilotFunk-Setup-x.y.z.exe`
+Build the installer (needs `pyinstaller` and [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
-The code and comments are mostly in German; the English program version is generated from it by `englisch_bauen.py`.
+```powershell
+py -m pip install pyinstaller
+py installer\build.py             # -> dist\PilotFunk-Setup-<version>.exe
+```
+
+### Project layout
+
+```
+pilotfunk/
+  engine.py        radio simulation (DSP) - no UI, no devices
+  audio.py         audio devices and the real-time pipeline
+  keyboard.py      push-to-talk detection and game hotkeys
+  settings.py      settings file
+  system.py        Windows integration: autostart, single instance, devices, VB-Cable
+  setup_wizard.py  setup assistant
+  app.py           main window and tray icon
+  i18n.py          German and English texts
+  resources/       icon, PowerShell helper for Windows audio devices
+installer/         PyInstaller + Inno Setup build
+tests/             engine tests
+tools/             helper scripts (icon)
+```
 
 ---
 
@@ -92,18 +118,20 @@ Das Klacken beim Drücken und der kurze Rauschstoß beim Loslassen entstehen dar
 
 **Installieren:** `PilotFunk-Setup-x.y.z.exe` unter [**Releases**](../../releases/latest) herunterladen und starten
 (keine Administratorrechte, kein Python nötig). Zeigt Windows „Der Computer wurde durch Windows geschützt“:
-**Weitere Informationen -> Trotzdem ausführen**. Am Ende öffnet sich der Einrichtungs-Assistent, der auf Wunsch
-VB-Cable von vb-audio.com lädt und installiert, die Standardgeräte richtig setzt und den Mikrofonzugriff freigibt.
+**Weitere Informationen → Trotzdem ausführen**. Danach startet Pilot Funk mit dem Einrichtungs-Assistenten, der auf Wunsch
+VB-Cable von vb-audio.com installiert, die Standardgeräte richtig setzt und den Mikrofonzugriff freigibt.
 
-**Discord -> Einstellungen -> Sprache & Video:** Eingabegerät *CABLE Output*, Push-to-Talk mit
+**Discord → Einstellungen → Sprache & Video:** Eingabegerät *CABLE Output*, Push-to-Talk mit
 Loslassverzögerung 300-600 ms, Rauschunterdrückung *Keine*, Echounterdrückung und automatische Verstärkung aus.
 
-**Tasten** (im Fenster oder im Spiel mit Strg + linkem Alt + Ziffer): 9 = Lotse, 0 = Pilot, 1-6 = Flugphase,
-7/8 = Airliner/Cessna, h/d = Klang heller/dunkler, +/- = Rauschen des Lotsen, p = Sprechtaste neu anlernen.
-Weitere Einstellungen: Startmenü -> **Pilot Funk Einstellungen**.
+**Bedienung:** Reiter *Funk* (Pilot/Lotse, Flugzeug, Flugphase, Sprechtaste), *Klang* (Klang, Rauschen, Lautstärke,
+*Stimme testen*), *Einstellungen* (Geräte, mit Windows starten, Sprache, Einrichtungs-Assistent).
+Im Spiel: **Strg + linkes Alt +** `0` Pilot · `9` Lotse · `1`-`6` Flugphase · `7` Airliner · `8` Cessna.
+Beim Schließen läuft Pilot Funk im Infobereich neben der Uhr weiter; beenden per Rechtsklick auf das Symbol.
 
-Bei Problemen siehe die Tabelle oben - die Lösungen gelten genauso.
+Bei Problemen hilft die Tabelle *Troubleshooting* oben - die Lösungen gelten genauso.
 
 ## License
 
-MIT - see [LICENSE](LICENSE). VB-Cable is not part of Pilot Funk; VB-Audio's own license applies to it.
+[MIT](LICENSE). Bundled components: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+VB-Cable is made by VB-Audio (www.vb-cable.com), is donationware and is not part of Pilot Funk.
