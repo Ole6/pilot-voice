@@ -5,8 +5,13 @@ Simulates the complete VHF AM aviation radio link a voice travels through:
     microphone -> adaptive front end -> transmitter (clipper, channel filter)
     -> keyed AM carrier + RF noise -> receiver (envelope detector, AGC, squelch) -> speaker
 
-Nothing is a pasted sample: the key-up click, the noise floor, the short noise burst when the
-key is released and the squelch closing all come out of the simulation itself.
+Nothing is a pasted sample: the noise floor, the optional noise burst when the key is released and the
+squelch closing come out of the simulation itself, and the clack of the controller's Peiker hand
+microphone is synthesised from the resonances measured in real recordings.
+
+The sound (band width, noise colour, clack timing and level) is matched to recordings of real
+controller/pilot transmissions: voice 230 Hz - 5.3 kHz with a soft roll-off above 2.5 kHz,
+noise about 30 dB below the voice, a hard cut at the end instead of a noise burst.
 
 Two voices are modelled:
   * pilot - heard from the aircraft radio, with engine/cabin noise that follows the flight phase
@@ -26,6 +31,14 @@ BLOCK_SIZE = 480                      # 10 ms
 ROLES = ("pilot", "atc")
 AIRCRAFT = ("airliner", "cessna")
 FLIGHT_PHASES = (1, 2, 3, 4, 5, 6)    # gate, taxi, climb, cruise, descent, approach
+
+NOISE_BW = 7000                       # bandwidth of the RF noise on each carrier axis
+NOISE_K = 1.2533 * (NOISE_BW / (SAMPLE_RATE / 2)) ** 0.5   # mean envelope of that noise per unit of noise level
+
+# Peiker hand microphone (controller): resonances of the housing, measured from recordings.
+# (frequency Hz, amplitude, ms until 20 dB quieter). The main resonance rings on quietly after the hit.
+PEIKER_RELEASE = ((1505, 1.0, 5.5), (1680, 0.35, 4.3), (1860, 0.32, 8.0), (2080, 0.35, 8.0), (2375, 0.6, 9.0), (2375, 0.12, 45.0))
+PEIKER_PRESS = ((2255, 1.0, 11.0), (2255, 0.06, 120.0), (1760, 0.7, 8.6), (1590, 0.25, 10.0), (2050, 0.18, 5.0))
 
 # Airliner background per flight phase: eng = engine drone, air = airflow, whine = turbine whine,
 # rumble = rolling/turbulence, signal = radio signal strength (far from the station = weaker, more noise)
@@ -54,14 +67,8 @@ def _butter(kind, freq, order=4):
     return [sos, sosfilt_zi(sos) * 0]
 
 
-def _elliptic_band(lo, hi):
-    """steep band pass like the channel filter of a real radio"""
-    sos = ellip(6, 0.4, 60, [lo, hi], btype="band", fs=SAMPLE_RATE, output="sos")
-    return [sos, sosfilt_zi(sos) * 0]
-
-
-def _elliptic(kind, freq, order=8):
-    sos = ellip(order, 0.3, 60, freq, btype=kind, fs=SAMPLE_RATE, output="sos")
+def _elliptic(kind, freq, order=8, stop=60):
+    sos = ellip(order, 0.3, stop, freq, btype=kind, fs=SAMPLE_RATE, output="sos")
     return [sos, sosfilt_zi(sos) * 0]
 
 
@@ -81,12 +88,39 @@ def _high_shelf(f0, gain_db, s=0.7):
     return [b / a[0], a / a[0], np.zeros(2)]
 
 
+class _Chain:
+    """filters in series ([sos, state] or [b, a, state]), scaled to 0 dB at `norm` Hz"""
+
+    def __init__(self, *parts, norm=1000.0):
+        self.parts = parts; h = 1.0
+        for p in parts:
+            for b, a in ([(sec[:3], sec[3:]) for sec in p[0]] if len(p) == 2 else [(p[0], p[1])]):
+                h *= abs(freqz(b, a, worN=[norm], fs=SAMPLE_RATE)[1][0])
+        self.scale = 1.0 / h
+
+    def __call__(self, x):
+        for p in self.parts: x = _sos(p, x) if len(p) == 2 else _iir(p, x)
+        return x * self.scale
+
+
+def _receiver_filter():
+    """audio stages of the receiver: gives the noise its colour (fitted to recordings)"""
+    return _Chain(_butter("high", 259, 2), _peaking(2956, 12.0, 0.54), _elliptic("low", 7880, 6), _butter("low", 500, 1))
+
+
 def _sos(f, x):
     y, f[1] = sosfilt(f[0], x, zi=f[1]); return y
 
 
 def _iir(f, x):
     y, f[2] = lfilter(f[0], f[1], x, zi=f[2]); return y
+
+
+def _soft_limit(y, knee=0.8):
+    """output stage: linear up to the knee, then bends smoothly towards full scale instead of clipping hard"""
+    a = np.abs(y); over = a > knee
+    if np.any(over): y = np.where(over, np.sign(y) * (knee + (1 - knee) * np.tanh((a - knee) / (1 - knee))), y)
+    return y.astype(np.float32)
 
 
 def _ramp(old, new, n):
@@ -235,7 +269,7 @@ class RadioEngine:
         self.beeps = False                # pilot: extra acknowledgement beeps (real aviation radios do not beep)
         self.beep_volume = 0.5
         self.click_volume = 1.0           # key click (ATC clear, pilot only faint)
-        self.squelch_volume = 1.0         # noise burst when the key is released
+        self.squelch_volume = 0.0         # noise burst when the key is released (0 = hard cut, like the recordings)
         self.distortion = 0.4             # transmitter overmodulation
         self.cockpit_noise = 0.4          # engine/cabin noise in the pilot microphone
         self.radio_noise = 0.4            # receiver noise (pilot)
@@ -262,32 +296,34 @@ class RadioEngine:
         self._f_room = _butter("band", [150, 900], 2)
 
         # --- pilot: aircraft radio
-        self._p_in = _butter("band", [200, 3600], 2)
+        self._p_in = _butter("band", [120, 7000], 2)
         self._p_pre = [np.array([1.0, -0.86]), np.array([1.0]), np.zeros(1)]       # pre-emphasis before the clipper
-        self._p_de = [np.array([0.38]), np.array([1.0, -0.62]), np.zeros(1)]       # partly undone afterwards
-        self._p_channel = _elliptic_band(315, 2950); self._p_rx = _elliptic_band(305, 3100)
-        self._p_speaker = _peaking(1300, 3.0, 1.0); self._p_speaker2 = _peaking(2850, 6.0, 1.4)
-        self._p_mic = _butter("band", [300, 2600], 2)                              # cockpit noise in the microphone
+        self._p_de = [np.array([0.1852]), np.array([1.0, -0.86]), np.zeros(1)]     # undone after the clipper (0 dB at 1 kHz)
+        self._p_channel = _Chain(_elliptic("high", 147, 6, 50), _butter("high", 400, 2), _high_shelf(2900, 6.0),
+                                 _peaking(1416, 4.0, 2.0), _elliptic("low", 5400, 6, 50))   # fitted to recordings
+        self._p_rx = _receiver_filter()
+        self._p_mic = _butter("band", [200, 5000], 2)                              # cockpit noise in the microphone
         self._p_tone = _high_shelf(1200, 2.0 * self.pilot_tone)
         self._duck = 0.0
         self._pilot_fe = AdaptiveFrontEnd(
-            bands=[(458, 0.9), (990, 0.9), (1833, 1.1), (2800, 1.5)], edges=[300, 700, 1400, 2400, 3300],
-            target=[-4.5, -5.0, -8.0, -9.5], level=0.1, attack=0.4, release=0.012, freeze=0.2, exponent=1.0,
+            bands=[(458, 0.9), (990, 0.9), (1750, 1.1), (2500, 1.5), (3700, 1.2)], edges=[300, 700, 1400, 2200, 2900, 4600],
+            target=[-1.3, -9.6, -10.6, -14.7, -17.0], level=0.1, attack=0.4, release=0.012, freeze=0.2, exponent=1.0,
             max_gain=40.0, detector=_butter("band", [300, 3000], 2), eq_range=20.0)
 
         # --- ATC: ground station transmitter
-        self._t_hp = _butter("high", 220, 2)
-        self._t_tx = _elliptic_band(300, 2700)
-        self._t_limiter = _elliptic("low", 2900, 6)
-        self._t_rx_hp = _butter("high", 300, 3); self._t_rx_lp = _elliptic("low", 2950, 6)
+        self._t_hp = _butter("high", 90, 2)                                        # only rumble before the front end
+        self._t_tx = _Chain(_elliptic("high", 215, 6, 50), _butter("high", 600, 2), _high_shelf(1500, -3.8),
+                            _peaking(2005, 3.9, 3.9), _high_shelf(3000, -9.0))                               # fitted to recordings
+        self._t_limiter = _Chain(_elliptic("low", 5300, 6, 50))
+        self._t_rx = _receiver_filter()
         self._t_tone = _high_shelf(1200, 2.0 * self.atc_tone)
         self._atc_fe = AdaptiveFrontEnd(
-            bands=[(458, 0.9), (990, 0.9), (1750, 1.1), (2500, 1.5)], edges=[300, 700, 1400, 2200, 2900],
-            target=[-3.5, -6.5, -7.5, -11.5], level=0.2, attack=0.35, release=0.03, freeze=0.25, exponent=0.95,
+            bands=[(458, 0.9), (990, 0.9), (1750, 1.1), (2500, 1.5), (3700, 1.2)], edges=[300, 700, 1400, 2200, 2900, 4600],
+            target=[-2.1, -8.0, -8.0, -13.4, -16.6], level=0.2, attack=0.35, release=0.03, freeze=0.25, exponent=0.95,
             max_gain=40.0, detector=_butter("band", [250, 3000], 2), mic_filter=_high_shelf(1500, 6.0), eq_range=22.0)
 
         # --- shared receiver (both carrier axes)
-        self._rx_i = _butter("low", 3600, 4); self._rx_q = _butter("low", 3600, 4)
+        self._rx_i = _butter("low", NOISE_BW, 4); self._rx_q = _butter("low", NOISE_BW, 4)
         self._carrier_alpha = 1.0 / (0.001 * SAMPLE_RATE)
         self._update_atc_levels()
 
@@ -339,10 +375,10 @@ class RadioEngine:
 
     # ----------------------------------------------------------------- internals
     def _update_atc_levels(self):
-        self._atc_rf_noise = 0.048 * 10 ** ((self.atc_noise_db + 32.0) / 20)           # strong ground station: quiet, but there
-        self._atc_floor_noise = 1.2533 * 0.387 * self._atc_rf_noise                      # what the receiver sees without carrier
+        self._atc_rf_noise = 0.040 * 10 ** ((self.atc_noise_db + 32.0) / 20)           # strong ground station: quiet, but there
+        self._atc_floor_noise = NOISE_K * self._atc_rf_noise                             # what the receiver sees without carrier
         self._atc_close = max(0.07, 3.0 * self._atc_floor_noise); self._atc_open = 1.6 * self._atc_close   # squelch thresholds
-        self._atc_floor = self._atc_floor_noise * 1.9 / max(self.squelch_volume, 0.01)  # AGC limit -> loudness of the noise burst
+        self._atc_floor = self._atc_floor_noise * 1.9 / max(self.squelch_volume, 1.0)   # AGC limit -> loudness of the noise burst
 
     def _beep_tones(self, freqs, duration):
         """short tones in a row, softly faded in and out"""
@@ -353,12 +389,23 @@ class RadioEngine:
             parts.append(np.sin(2 * np.pi * f * t) * h)
         return np.concatenate(parts) * self.beep_volume
 
-    def _atc_key_click(self, strength=1.0):
-        """mechanical click of the ATC key: contact + short bounce"""
-        m = int(0.06 * SAMPLE_RATE); imp = np.zeros(m)
-        imp[0] = 1.0; imp[1] = -0.7
-        k2 = int(0.022 * SAMPLE_RATE); imp[k2] = 0.45; imp[k2 + 1] = -0.3
-        return _sos(_butter("band", [700, 3800], 2), imp) * 13.0 * strength * self.click_volume
+    def _clack(self, modes, peak, length=0.09, decay=1.0):
+        """Peiker hand microphone: the contact snaps, then the plastic housing rings on its resonances.
+        Every clack varies a little, like a real key. `peak` = highest modulation."""
+        rng = self.rng; n = int(length * SAMPLE_RATE); t = np.arange(n) / SAMPLE_RATE; y = np.zeros(n)
+        for f, a, t20 in modes:
+            tau = t20 / 1000 / np.log(10) * decay * (1 + 0.1 * rng.standard_normal())
+            y += a * (1 + 0.12 * rng.standard_normal()) * np.exp(-t / tau) * np.sin(
+                2 * np.pi * f * (1 + 0.012 * rng.standard_normal()) * t + 2 * np.pi * rng.random())
+        y *= 1 - np.exp(-t / 0.0005)                        # the housing needs about a millisecond to swing up
+        m = int(0.0006 * SAMPLE_RATE); y[:m] += rng.standard_normal(m) * np.hanning(m) * 0.5   # contact snap
+        return y / max(np.max(np.abs(y)), 1e-9) * peak * self.click_volume
+
+    def _atc_release_click(self):
+        """release: a soft tick as the key lets go, 30 ms later the loud clack of the housing"""
+        tick = self._clack(PEIKER_RELEASE, 0.4, 0.012, 0.25)
+        gap = int((0.028 + 0.004 * self.rng.random()) * SAMPLE_RATE)
+        return np.concatenate([tick, np.zeros(gap - len(tick)), self._clack(PEIKER_RELEASE, 1.95)])
 
     def _pilot_key_click(self, strength=1.0):
         """pilot key: a single soft click (goes through the transmitter)"""
@@ -483,52 +530,51 @@ class RadioEngine:
         # --- speech clipper: the dense, hard radio sound
         d = (1.5 + self.distortion * 4.0) * 1.25
         v = _iir(self._p_pre, v) * 6.0
-        v = np.clip(np.tanh(v * d) * 1.15, -1, 1)
+        v = _iir(self._p_de, np.clip(np.tanh(v * d) * 1.15, -1, 1))
         if len(self._beep):
             k = min(n, len(self._beep)); v[:k] += self._beep[:k]; self._beep = self._beep[k:]
-        v = _sos(self._p_channel, v)
-        v = _iir(self._p_de, v)
+        v = self._p_channel(v)
         if rng.random() < 0.02: self._fade_target = 1.0 - rng.random() * 0.22 * self.fading
         f_new = self._fade + (self._fade_target - self._fade) * 0.05
         v = v * _ramp(self._fade, f_new, n); self._fade = f_new
         # --- radio link: keyed AM carrier + noise. The weaker the signal (flight phase), the more noise.
-        sig = 0.036 * self.radio_noise * 1.2 * (1.7 - self._cur["signal"]) * 1.0
-        floor_noise = 1.2533 * 0.387 * sig
+        sig = 0.036 * self.radio_noise * 1.7 * (1.7 - self._cur["signal"]) * 1.0
+        floor_noise = NOISE_K * sig
         close = max(0.07, 3.0 * floor_noise)
         breathe = 1.0 - 0.8 * duck * c                      # quieter under the voice, full in pauses and without carrier
         rf = c * np.maximum(1.0 + v * 0.75, 0.0)
         e = np.sqrt((rf + _sos(self._rx_i, rng.standard_normal(n)) * sig * breathe) ** 2
                     + (_sos(self._rx_q, rng.standard_normal(n)) * sig * breathe) ** 2)
         # --- receiver: AGC + squelch. The click when keying and the burst when releasing come from here.
-        gl, sl = self._receiver(e, close, 1.6 * close, max(floor_noise * 7.0 / max(self.squelch_volume, 0.01), 0.01), 1.0)
-        y = _sos(self._p_rx, np.minimum(e * gl, 3.0)) * sl  # receiver stages cannot drive arbitrarily far
-        y = _iir(self._p_speaker, y); y = _iir(self._p_speaker2, y)
+        gl, sl = self._receiver(e, close, 1.6 * close, max(floor_noise * 7.0 / max(self.squelch_volume, 1.0), 0.01), 1.0)
+        y = self._p_rx(np.minimum(e * gl, 3.0)) * sl        # receiver stages cannot drive arbitrarily far
+        y = y * (c + (1.0 - c) * min(self.squelch_volume, 1.0))   # without burst: hard cut
         if self.adaptive:
             fe.active = self._fe_active and self._squelch_open and self._carrier_on   # only learn what is really transmitted
             fe.learn(y)
         y = _iir(self._p_tone, y)
         y = np.tanh(y * 1.1) / np.tanh(1.1)
-        return np.clip(y * self.volume, -1, 1).astype(np.float32)
+        return _soft_limit(y * self.volume)
 
     def _process_atc(self, x):
         n = len(x); rng = self.rng; fe = self._atc_fe
         v = fe.process(_sos(self._t_hp, self._pitch.process(x, self.pitch_semitones)), self.adaptive, self.silence_threshold)
-        v, c, what = self._keying(v, fe)
-        if what == "up": self._click = self._atc_key_click(0.9) * 0.8                 # click: at once on release,
-        elif what is not None: self._click = np.concatenate([np.zeros(what + int(0.03 * SAMPLE_RATE)), self._atc_key_click() * 0.8])   # shortly after the carrier on press
-        # --- transmitter: band filter, key click into the microphone, limiter, then amplitude modulation
-        a = _sos(self._t_tx, v)
-        if len(self._click):
+        v, c, what = self._keying(v, fe, 0.052)
+        if what == "up": self._click = self._atc_release_click()                      # Peiker clack on release,
+        elif what is not None:                                                         # and as the squelch opens on press
+            self._click = np.concatenate([np.zeros(what + int(0.012 * SAMPLE_RATE)), self._clack(PEIKER_PRESS, 1.6, 0.2)])
+        # --- transmitter: band filter, limiter, then amplitude modulation
+        a = self._t_limiter(np.tanh(self._t_tx(v) * 2.4 * (0.6 + self.distortion)) * 0.95)
+        if len(self._click):                                # the clack is louder than the voice: it bypasses the limiter
             k = min(n, len(self._click)); a[:k] += self._click[:k]; self._click = self._click[k:]
-        a = _sos(self._t_limiter, np.tanh(a * 3.0 * (0.6 + self.distortion)) * 0.95)
         rf = c * np.maximum(1.0 + a, 0.0)                   # carrier cannot go below zero (overmodulation)
         # --- radio link: noise on both carrier axes; the receiver only sees the envelope
         e = np.sqrt((rf + _sos(self._rx_i, rng.standard_normal(n)) * self._atc_rf_noise) ** 2
                     + (_sos(self._rx_q, rng.standard_normal(n)) * self._atc_rf_noise) ** 2)
         gl, sl = self._receiver(e, self._atc_close, self._atc_open, self._atc_floor)
-        y = _sos(self._t_rx_lp, _sos(self._t_rx_hp, e * gl)) * sl
+        y = self._t_rx(e * gl) * sl * (c + (1.0 - c) * min(self.squelch_volume, 1.0))   # without burst: hard cut
         if self.adaptive:
             fe.active = fe.active and self._squelch_open and self._carrier_on
             fe.learn(y)
-        y = _iir(self._t_tone, y) * 0.7
-        return np.clip(np.tanh(y * 1.05) / np.tanh(1.05) * self.volume, -1, 1).astype(np.float32)
+        y = _iir(self._t_tone, y) * 0.6                   # headroom for the clack, which is louder than the voice
+        return _soft_limit(np.tanh(y * 1.05) / np.tanh(1.05) * self.volume)

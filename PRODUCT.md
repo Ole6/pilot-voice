@@ -20,7 +20,7 @@ Pilot Voice sits between the microphone and Discord (via the VB-Cable virtual ca
 
 ## Positioning
 
-It simulates the complete radio link (transmitter, AM carrier, receiver with AGC and squelch) in real time instead of layering recorded effects; key click and squelch tail come from the simulation. It detects the user's Discord push-to-talk key automatically. Free and open source (MIT).
+It simulates the complete radio link (transmitter, AM carrier, receiver with AGC and squelch) in real time instead of layering recorded effects; band width, noise and the Peiker hand-microphone clack of the controller are matched to recordings of real transmissions. It detects the user's Discord push-to-talk key automatically. Free and open source (MIT).
 
 ## Operating Context
 

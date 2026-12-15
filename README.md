@@ -9,12 +9,13 @@ Flugfunk-Stimme für Discord - für Piloten und Fluglotsen. <a href="#deutsch">D
 
 Pilot Voice sits between your microphone and Discord and makes you sound like real VHF aviation radio.
 It is not a filter with recorded effects: it simulates the complete radio link - transmitter, AM carrier,
-receiver with automatic gain control and squelch. The click when you key the mic and the short burst of
-noise when you release it come out of that simulation.
+receiver with automatic gain control and squelch. Band width, noise and timing are matched to recordings
+of real controller and pilot transmissions.
 
 - **Pilot** - radio voice with engine and cabin noise that follows the flight phase (gate, taxi, climb,
   cruise, descent, approach). Airliner or Cessna.
-- **ATC** - the controller as heard over the radio in the cockpit: quiet noise floor, key click, squelch tail.
+- **ATC** - the controller as heard over the radio in the cockpit: quiet noise floor and the typical clack of a
+  Peiker hand microphone when keying and releasing, then a hard cut like on real recordings.
 - **Works with your Discord push-to-talk key** - Pilot Voice finds the key by itself. Without a key, your voice keys the transmitter.
 - **Learns your microphone** - removes its noise between words and evens out the tone of your voice.
 - **Runs in the background** - a small window and a tray icon; optionally starts with Windows.
@@ -61,8 +62,8 @@ In the game, without switching windows: **Ctrl + left Alt +** `0` Pilot · `9` A
 | Nobody hears me | Is Pilot Voice running (green dot)? Is *CABLE Output* the input device in Discord? |
 | Status shows *Problem* | Read the message at the top of the window and click its button. Usually VB-Cable is missing (open the setup assistant) or another program uses the microphone exclusively. |
 | Continuous howl | The cable is set as microphone. In Pilot Voice → Settings choose your real microphone, or let the setup assistant fix the Windows defaults. |
-| No click / no noise burst at the end | Radio tab → push-to-talk key must show your key. If not: *Teach key* and hold your Discord PTT key for 1 second. If the game runs as administrator, run Pilot Voice as administrator too. |
-| End of the noise burst cut off | Discord: Push to Talk release delay 300-600 ms. |
+| No clack at the start/end | Radio tab → push-to-talk key must show your key. If not: *Teach key* and hold your Discord PTT key for 1 second. If the game runs as administrator, run Pilot Voice as administrator too. |
+| Clack at the end cut off | Discord: Push to Talk release delay 300-600 ms. A noise burst after releasing can be switched on under Sound → *Noise burst on release*. |
 | Others hear no hiss, or the voice pumps | Discord: Noise Suppression *None*, Echo Cancellation and Automatic Gain Control off. |
 | Sounds odd right after starting | Normal - Pilot Voice learns your voice during the first sentences. |
 | Antivirus warning | False alarm: to find your push-to-talk key, Pilot Voice checks which key is held while you speak. It only measures how long keys are held; what you type is never stored or sent. The complete source code is in this repository. |
@@ -115,7 +116,8 @@ tools/             helper scripts (icon)
 
 Pilot Voice sitzt zwischen deinem Mikrofon und Discord und lässt dich klingen wie echter Flugfunk.
 Simuliert wird die ganze Funkstrecke - Sender, AM-Träger, Empfänger mit Regelung und Rauschsperre.
-Das Klacken beim Drücken und der kurze Rauschstoß beim Loslassen entstehen daraus.
+Klang, Rauschen und Timing sind an Aufnahmen echter Funksprüche angeglichen; als Lotse hört man das typische
+Klacken einer Peiker-Handsprechtaste beim Drücken und Loslassen.
 
 **Installieren:** `PilotVoice-Setup-x.y.z.exe` unter [**Releases**](../../releases/latest) herunterladen und starten
 (keine Administratorrechte, kein Python nötig). Zeigt Windows „Der Computer wurde durch Windows geschützt“:

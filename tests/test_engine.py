@@ -44,6 +44,20 @@ class EngineTest(unittest.TestCase):
         for e in (a, b): e.key_down()
         self.assertTrue(np.array_equal(run(a, x), run(b, x)))
 
+    def test_atc_release_clack_then_hard_cut(self):
+        e = RadioEngine("atc", seed=3)
+        e.key_down(); run(e, voice(1.0)); e.key_up()
+        tail = run(e, np.zeros(SAMPLE_RATE // 2)); ms = SAMPLE_RATE // 1000
+        clack = np.max(np.abs(tail[: 60 * ms]))
+        self.assertGreater(clack, 0.3)                                 # the Peiker clack is clearly there
+        self.assertLess(np.max(np.abs(tail[100 * ms:])), 1e-6)         # no noise burst by default
+
+    def test_noise_burst_when_wanted(self):
+        e = RadioEngine("atc", seed=3); e.set_squelch_volume(1.0)
+        e.key_down(); run(e, voice(1.0)); e.key_up()
+        tail = run(e, np.zeros(SAMPLE_RATE // 2)); ms = SAMPLE_RATE // 1000
+        self.assertGreater(np.sqrt(np.mean(tail[70 * ms:130 * ms] ** 2)), 0.01)
+
     def test_settings_are_clamped(self):
         e = RadioEngine()
         e.set_tone("pilot", 99); self.assertEqual(e.pilot_tone, 4.0)

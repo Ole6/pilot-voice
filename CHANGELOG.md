@@ -13,6 +13,9 @@ First public release.
 - Step-by-step setup assistant: VB-Cable download from vb-audio.com (signature checked), Windows default devices, microphone access, Discord settings, voice test
 - Test my voice: hear the radio effect on your own headphones without Discord
 - Push-to-talk key is detected automatically or can be taught
+- Sound matched to recordings of real transmissions: wider band (230 Hz - 5.3 kHz), noise colour and level,
+  Peiker hand-microphone clack for the controller (tick + clack on release), hard cut instead of a noise burst
+  (the noise burst can still be switched on)
 - Game hotkeys: Ctrl + left Alt + digit
 - German and English in one program (follows the Windows language)
 - One installer, no administrator rights needed

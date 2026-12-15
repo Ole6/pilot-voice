@@ -47,7 +47,7 @@ class Settings:
     pilot_tone: float = 0.0             # -4 darker ... +4 brighter
     atc_tone: float = 0.0
     atc_noise_db: float = -36.0         # -50 almost silent ... -24 clearly audible
-    squelch_volume: float = 1.0
+    squelch_volume: float = 0.0         # noise burst on release; 0 = hard cut like real recordings
     click_volume: float = 1.0
     cockpit_noise: float = 0.4
     radio_noise: float = 0.4
@@ -58,6 +58,7 @@ class Settings:
     beeps: bool = False
     beep_volume: float = 0.5
     silence_threshold: float = 0.008
+    sound_version: int = 2              # 2 = sound matched to real recordings (Peiker clack, no noise burst)
 
     ENGINE_FIELDS = ("volume", "cockpit_noise", "radio_noise", "distortion", "fading", "pitch_semitones",
                      "adaptive", "beeps", "beep_volume", "click_volume", "silence_threshold")
@@ -85,6 +86,9 @@ class Settings:
                     s.__dict__[f.name] = f.type(value) if f.type in (int, float, bool, str) and not isinstance(value, f.type) else value
                 except (TypeError, ValueError):
                     log.warning("ignoring invalid setting %s=%r", f.name, stored[f.name])
+        if stored.get("sound_version", 1) < 2:                 # the noise burst was on by default before
+            if stored.get("squelch_volume", 1.0) == 1.0: s.squelch_volume = 0.0
+            s.sound_version = 2
         s.validate()
         return s
 
