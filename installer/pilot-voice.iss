@@ -47,7 +47,8 @@ english.Launch=Start Pilot Voice and open the setup assistant
 german.Launch=Pilot Voice starten und den Einrichtungs-Assistenten öffnen
 
 [Tasks]
-Name: "autostart"; Description: "{cm:Autostart}"; GroupDescription: "{cm:Options}"
+; offered on the first install only - after that the switch in the app owns autostart, so an update keeps it as it is
+Name: "autostart"; Description: "{cm:Autostart}"; GroupDescription: "{cm:Options}"; Check: not IsUpdate
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
@@ -66,6 +67,13 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\{#AppExe}"; Parameters: "--setup"; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent
 
 [Code]
+// true when Pilot Voice is already installed for this user (this setup updates it)
+function IsUpdate: Boolean;
+begin
+  Result := RegValueExists(HKEY_CURRENT_USER,
+    'Software\Microsoft\Windows\CurrentVersion\Uninstall\{BC54122B-6027-428D-AFBD-FA453EB48248}_is1', 'UninstallString');
+end;
+
 // the autostart entry can also be set from inside the program - always remove it on uninstall
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin

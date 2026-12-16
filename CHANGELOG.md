@@ -6,6 +6,8 @@
   with a boxy low-mid, and the receiver noise stays about 20 dB under the voice while speaking - the voice
   itself now sounds like radio, not only the pauses
 - New slider *Peiker mic clack (ATC)* in Sound: switch the controller's clack off or make it louder (up to 150 %)
+- Installer: an update no longer switches autostart back on - it is only offered on the first install,
+  after that the switch in the app decides
 
 ## 1.0.0 - 2026-12
 
