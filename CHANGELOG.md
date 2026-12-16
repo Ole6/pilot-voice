@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 - 2026-12
+
+- Pilot voice matched to live ATC recordings: the aircraft transmitter now only passes about 320 Hz - 3.4 kHz
+  with a boxy low-mid, and the receiver noise stays about 20 dB under the voice while speaking - the voice
+  itself now sounds like radio, not only the pauses
+- New slider *Peiker mic clack (ATC)* in Sound: switch the controller's clack off or make it louder (up to 150 %)
+
 ## 1.0.0 - 2026-12
 
 First public release.

@@ -52,6 +52,14 @@ class EngineTest(unittest.TestCase):
         self.assertGreater(clack, 0.3)                                 # the Peiker clack is clearly there
         self.assertLess(np.max(np.abs(tail[100 * ms:])), 1e-6)         # no noise burst by default
 
+    def test_peiker_clack_can_be_turned_down(self):
+        ms = SAMPLE_RATE // 1000; peaks = []
+        for vol in (1.0, 0.0):
+            e = RadioEngine("atc", seed=3); e.peiker_volume = vol
+            e.key_down(); run(e, voice(1.0)); e.key_up()
+            peaks.append(np.max(np.abs(run(e, np.zeros(SAMPLE_RATE // 2))[20 * ms: 60 * ms])))
+        self.assertLess(peaks[1], peaks[0] * 0.3)                      # 0 = no clack, only the end of the voice
+
     def test_noise_burst_when_wanted(self):
         e = RadioEngine("atc", seed=3); e.set_squelch_volume(1.0)
         e.key_down(); run(e, voice(1.0)); e.key_up()

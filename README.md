@@ -12,10 +12,11 @@ It is not a filter with recorded effects: it simulates the complete radio link -
 receiver with automatic gain control and squelch. Band width, noise and timing are matched to recordings
 of real controller and pilot transmissions.
 
-- **Pilot** - radio voice with engine and cabin noise that follows the flight phase (gate, taxi, climb,
+- **Pilot** - the narrow, boxy sound of an aircraft transmitter (about 320 Hz - 3.4 kHz) with the receiver
+  noise under the voice, plus engine and cabin noise that follows the flight phase (gate, taxi, climb,
   cruise, descent, approach). Airliner or Cessna.
 - **ATC** - the controller as heard over the radio in the cockpit: quiet noise floor and the typical clack of a
-  Peiker hand microphone when keying and releasing, then a hard cut like on real recordings.
+  Peiker hand microphone when keying and releasing (adjustable or off), then a hard cut like on real recordings.
 - **Works with your Discord push-to-talk key** - Pilot Voice finds the key by itself. Without a key, your voice keys the transmitter.
 - **Learns your microphone** - removes its noise between words and evens out the tone of your voice.
 - **Runs in the background** - a small window and a tray icon; optionally starts with Windows.
@@ -117,7 +118,8 @@ tools/             helper scripts (icon)
 Pilot Voice sitzt zwischen deinem Mikrofon und Discord und lässt dich klingen wie echter Flugfunk.
 Simuliert wird die ganze Funkstrecke - Sender, AM-Träger, Empfänger mit Regelung und Rauschsperre.
 Klang, Rauschen und Timing sind an Aufnahmen echter Funksprüche angeglichen; als Lotse hört man das typische
-Klacken einer Peiker-Handsprechtaste beim Drücken und Loslassen.
+Klacken einer Peiker-Handsprechtaste beim Drücken und Loslassen (unter *Klang* einstellbar oder abschaltbar).
+Als Pilot klingt die Stimme schmal und kastig wie ein echtes Flugzeug-Funkgerät (ca. 320 Hz - 3,4 kHz), mit Rauschen unter der Stimme.
 
 **Installieren:** `PilotVoice-Setup-x.y.z.exe` unter [**Releases**](../../releases/latest) herunterladen und starten
 (keine Administratorrechte, kein Python nötig). Zeigt Windows „Der Computer wurde durch Windows geschützt“:

@@ -194,7 +194,9 @@ class MainWindow(QWidget):
                 ("atc_noise_db", "atc_noise", -50, -24, self._set_atc_noise, db),
                 ("squelch_volume", "squelch", 0, 2, self._set_squelch, pct),
                 ("cockpit_noise", "cockpit", 0, 1, lambda x: self._set_engine("cockpit_noise", x), pct),
-                ("radio_noise", "radio_noise", 0, 1, lambda x: self._set_engine("radio_noise", x), pct))):
+                ("radio_noise", "radio_noise", 0, 1, lambda x: self._set_engine("radio_noise", x), pct),
+                ("peiker_volume", "peiker", 0, 1.5, lambda x: self._set_engine("peiker_volume", x),
+                 lambda x: tr("off") if x < 0.005 else pct(x)))):
             if i: c2.box.addSpacing(8)
             self.scales[name] = self._slider(c2.box, key, lo, hi, getattr(s, name), fn, fmt)
         v.addWidget(c2)

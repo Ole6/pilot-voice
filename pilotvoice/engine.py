@@ -10,8 +10,10 @@ squelch closing come out of the simulation itself, and the clack of the controll
 microphone is synthesised from the resonances measured in real recordings.
 
 The sound (band width, noise colour, clack timing and level) is matched to recordings of real
-controller/pilot transmissions: voice 230 Hz - 5.3 kHz with a soft roll-off above 2.5 kHz,
-noise about 30 dB below the voice, a hard cut at the end instead of a noise burst.
+transmissions. Controller: voice 230 Hz - 5.3 kHz with a soft roll-off above 2.5 kHz, noise about
+30 dB below the voice. Pilot (live ATC): only about 320 Hz - 3.4 kHz with a boxy low-mid, noise
+about 20 dB below the voice and still there while speaking. Both: a hard cut at the end instead
+of a noise burst.
 
 Two voices are modelled:
   * pilot - heard from the aircraft radio, with engine/cabin noise that follows the flight phase
@@ -34,6 +36,14 @@ FLIGHT_PHASES = (1, 2, 3, 4, 5, 6)    # gate, taxi, climb, cruise, descent, appr
 
 NOISE_BW = 7000                       # bandwidth of the RF noise on each carrier axis
 NOISE_K = 1.2533 * (NOISE_BW / (SAMPLE_RATE / 2)) ** 0.5   # mean envelope of that noise per unit of noise level
+
+# Pilot, fitted to live ATC recordings: the aircraft transmitter only passes about 320 Hz - 3.4 kHz with a
+# boxy low-mid, and the receiver noise sits about 20 dB under the voice - also while speaking.
+PILOT_BW = 3400                       # audio bandwidth of the aircraft transmitter
+PILOT_HP = 320
+PILOT_BOX, PILOT_BOX_DB = 480, 4.5    # low-mid "box" of the cockpit microphone
+PILOT_NOISE = 0.18                    # receiver noise at radio_noise = 1 (signal strength comes from the flight phase)
+PILOT_DUCK = 0.3                      # how much quieter the noise gets under the voice (AGC)
 
 # Peiker hand microphone (controller): resonances of the housing, measured from recordings.
 # (frequency Hz, amplitude, ms until 20 dB quieter). The main resonance rings on quietly after the hit.
@@ -268,7 +278,8 @@ class RadioEngine:
         self.adaptive = True              # learn microphone noise and voice tone
         self.beeps = False                # pilot: extra acknowledgement beeps (real aviation radios do not beep)
         self.beep_volume = 0.5
-        self.click_volume = 1.0           # key click (ATC clear, pilot only faint)
+        self.click_volume = 1.0           # pilot key click (faint)
+        self.peiker_volume = 1.0          # clack of the controller's Peiker hand microphone (0 = off)
         self.squelch_volume = 0.0         # noise burst when the key is released (0 = hard cut, like the recordings)
         self.distortion = 0.4             # transmitter overmodulation
         self.cockpit_noise = 0.4          # engine/cabin noise in the pilot microphone
@@ -299,15 +310,16 @@ class RadioEngine:
         self._p_in = _butter("band", [120, 7000], 2)
         self._p_pre = [np.array([1.0, -0.86]), np.array([1.0]), np.zeros(1)]       # pre-emphasis before the clipper
         self._p_de = [np.array([0.1852]), np.array([1.0, -0.86]), np.zeros(1)]     # undone after the clipper (0 dB at 1 kHz)
-        self._p_channel = _Chain(_elliptic("high", 147, 6, 50), _butter("high", 400, 2), _high_shelf(2900, 6.0),
-                                 _peaking(1416, 4.0, 2.0), _elliptic("low", 5400, 6, 50))   # fitted to recordings
+        # aircraft transmitters only pass about 300 Hz - 3 kHz (much narrower than the ground station) - fitted to live ATC
+        self._p_channel = _Chain(_elliptic("high", 147, 6, 50), _butter("high", PILOT_HP, 2), _peaking(PILOT_BOX, PILOT_BOX_DB, 1.2),
+                                 _peaking(1416, 4.0, 2.0), _elliptic("low", PILOT_BW, 6, 50))
         self._p_rx = _receiver_filter()
         self._p_mic = _butter("band", [200, 5000], 2)                              # cockpit noise in the microphone
         self._p_tone = _high_shelf(1200, 2.0 * self.pilot_tone)
         self._duck = 0.0
         self._pilot_fe = AdaptiveFrontEnd(
-            bands=[(458, 0.9), (990, 0.9), (1750, 1.1), (2500, 1.5), (3700, 1.2)], edges=[300, 700, 1400, 2200, 2900, 4600],
-            target=[-1.3, -9.6, -10.6, -14.7, -17.0], level=0.1, attack=0.4, release=0.012, freeze=0.2, exponent=1.0,
+            bands=[(458, 0.9), (990, 0.9), (1750, 1.1), (2500, 1.5)], edges=[300, 700, 1400, 2200, 2900],
+            target=[-1.9, -6.3, -10.2, -15.1], level=0.1, attack=0.4, release=0.012, freeze=0.2, exponent=1.0,
             max_gain=40.0, detector=_butter("band", [300, 3000], 2), eq_range=20.0)
 
         # --- ATC: ground station transmitter
@@ -399,7 +411,7 @@ class RadioEngine:
                 2 * np.pi * f * (1 + 0.012 * rng.standard_normal()) * t + 2 * np.pi * rng.random())
         y *= 1 - np.exp(-t / 0.0005)                        # the housing needs about a millisecond to swing up
         m = int(0.0006 * SAMPLE_RATE); y[:m] += rng.standard_normal(m) * np.hanning(m) * 0.5   # contact snap
-        return y / max(np.max(np.abs(y)), 1e-9) * peak * self.click_volume
+        return y / max(np.max(np.abs(y)), 1e-9) * peak * self.peiker_volume
 
     def _atc_release_click(self):
         """release: a soft tick as the key lets go, 30 ms later the loud clack of the housing"""
@@ -538,10 +550,10 @@ class RadioEngine:
         f_new = self._fade + (self._fade_target - self._fade) * 0.05
         v = v * _ramp(self._fade, f_new, n); self._fade = f_new
         # --- radio link: keyed AM carrier + noise. The weaker the signal (flight phase), the more noise.
-        sig = 0.036 * self.radio_noise * 1.7 * (1.7 - self._cur["signal"]) * 1.0
+        sig = PILOT_NOISE * self.radio_noise * (1.7 - self._cur["signal"])
         floor_noise = NOISE_K * sig
         close = max(0.07, 3.0 * floor_noise)
-        breathe = 1.0 - 0.8 * duck * c                      # quieter under the voice, full in pauses and without carrier
+        breathe = 1.0 - PILOT_DUCK * duck * c               # the noise stays under the voice (AM: the carrier does not mask it)
         rf = c * np.maximum(1.0 + v * 0.75, 0.0)
         e = np.sqrt((rf + _sos(self._rx_i, rng.standard_normal(n)) * sig * breathe) ** 2
                     + (_sos(self._rx_q, rng.standard_normal(n)) * sig * breathe) ** 2)

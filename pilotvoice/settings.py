@@ -49,6 +49,7 @@ class Settings:
     atc_noise_db: float = -36.0         # -50 almost silent ... -24 clearly audible
     squelch_volume: float = 0.0         # noise burst on release; 0 = hard cut like real recordings
     click_volume: float = 1.0
+    peiker_volume: float = 1.0          # controller: Peiker hand microphone clack, 0 = off
     cockpit_noise: float = 0.4
     radio_noise: float = 0.4
     distortion: float = 0.4
@@ -61,7 +62,7 @@ class Settings:
     sound_version: int = 2              # 2 = sound matched to real recordings (Peiker clack, no noise burst)
 
     ENGINE_FIELDS = ("volume", "cockpit_noise", "radio_noise", "distortion", "fading", "pitch_semitones",
-                     "adaptive", "beeps", "beep_volume", "click_volume", "silence_threshold")
+                     "adaptive", "beeps", "beep_volume", "click_volume", "peiker_volume", "silence_threshold")
 
     @staticmethod
     def path():
