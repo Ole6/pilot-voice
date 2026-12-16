@@ -45,6 +45,11 @@ def main(argv=None):
     app = QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME); app.setQuitOnLastWindowClosed(False)
     theme.load_fonts(); app.setFont(theme.font(14)); app.setStyleSheet(theme.stylesheet())
+    theme.install_focus_tracker(app)
+    from PySide6.QtCore import Qt
+    for effect in (Qt.UIEffect.UI_AnimateCombo, Qt.UIEffect.UI_AnimateMenu, Qt.UIEffect.UI_FadeMenu,
+                   Qt.UIEffect.UI_AnimateTooltip, Qt.UIEffect.UI_FadeTooltip):
+        app.setEffectEnabled(effect, not theme.reduced_motion())
     try:
         from .ui.main_window import MainWindow
         window = MainWindow(settings, minimized=args.minimized or settings.start_minimized, open_setup=args.setup)

@@ -5,9 +5,9 @@ import math
 import os
 import webbrowser
 
-from PySide6.QtCore import QEasingCurve, QObject, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QFont, QIcon, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QComboBox, QGridLayout, QHBoxLayout, QMenu, QScrollArea, QStackedWidget,
+from PySide6.QtWidgets import (QApplication, QGridLayout, QHBoxLayout, QMenu, QStackedWidget,
                                QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from .. import APP_NAME, PROJECT_URL, __version__, i18n, system
@@ -17,8 +17,9 @@ from ..i18n import tr
 from ..keyboard import KeyWatcher, PushToTalkDetector
 from ..settings import Settings, data_dir
 from . import theme as T
-from .widgets import (Card, Divider, IconToggle, InfoBar, KeyCap, LevelMeter, Segmented, SelectorBar, SettingRow, Slider,
-                      StatusDot, ToggleSwitch, button, caption, label, subtitle)
+from .widgets import (Card, ComboBox, Divider, IconToggle, InfoBar, KeyCap, LevelMeter, ScrollArea, Segmented, SelectorBar,
+                      SettingRow, Slider, StatusDot, ToggleSwitch, button, caption, fade_text_color, label, reveal, slide_in,
+                      subtitle)
 
 log = logging.getLogger("pilotvoice")
 SOUND_DEFAULTS = Settings()
@@ -31,12 +32,6 @@ class Bridge(QObject):
 
     def __init__(self):
         super().__init__(); self.call.connect(lambda fn, args: fn(*args), Qt.ConnectionType.QueuedConnection)
-
-
-def _scroll(page):
-    s = QScrollArea(); s.setWidgetResizable(True); s.setFrameShape(QScrollArea.Shape.NoFrame)
-    s.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); s.setWidget(page)
-    return s
 
 
 def _page():
@@ -74,7 +69,7 @@ class MainWindow(QWidget):
 
         self.keys.start()
         self.start_audio()
-        self._ticker = QTimer(self, interval=80); self._ticker.timeout.connect(self._tick); self._ticker.start()
+        self._ticker = QTimer(self, interval=50); self._ticker.timeout.connect(self._tick); self._ticker.start()
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         if not (minimized and self.tray): self.show_window()
         if open_setup or (not settings.setup_offered and self._message_key == "err_no_cable"):
@@ -102,7 +97,7 @@ class MainWindow(QWidget):
         self.info = InfoBar(); bar.addWidget(self.info); root.addLayout(bar)
 
         self.stack = QStackedWidget()
-        for page in (self._radio(), self._sound(), self._settings()): self.stack.addWidget(_scroll(page))
+        for page in (self._radio(), self._sound(), self._settings()): self.stack.addWidget(ScrollArea(page))
         root.addWidget(self.stack, 1)
         self._show_section(0); self._update_role_widgets()
 
@@ -219,9 +214,9 @@ class MainWindow(QWidget):
         w, v = _page()
         _section(v, tr("devices"))
         card = Card(spacing=10)
-        self.mic_combo = QComboBox(); self.out_combo = QComboBox()
+        self.mic_combo = ComboBox(); self.out_combo = ComboBox()
         for c in (self.mic_combo, self.out_combo):
-            c.setFont(T.font(14)); c.setFixedWidth(220); c.setCursor(Qt.CursorShape.PointingHandCursor)
+            c.setFixedWidth(220)
             c.activated.connect(lambda _i: self._device_changed())
         card.box.addWidget(SettingRow(tr("microphone"), self.mic_combo))
         card.box.addWidget(Divider())
@@ -249,7 +244,7 @@ class MainWindow(QWidget):
 
         _section(v, tr("general"))
         card = Card(spacing=10)
-        self.lang_combo = QComboBox(); self.lang_combo.setFont(T.font(14)); self.lang_combo.setFixedWidth(160)
+        self.lang_combo = ComboBox(); self.lang_combo.setFixedWidth(160)
         self.lang_values = [("auto", tr("lang_auto")), ("de", "Deutsch"), ("en", "English")]
         self.lang_combo.addItems([t for _v, t in self.lang_values])
         self.lang_combo.setCurrentIndex([v_ for v_, _t in self.lang_values].index(self.s.language) if self.s.language in ("auto", "de", "en") else 0)
@@ -271,14 +266,9 @@ class MainWindow(QWidget):
         return w
 
     def _show_section(self, n):
-        changed = self.stack.currentIndex() != n
+        old = self.stack.currentIndex()
         self.stack.setCurrentIndex(n); self.nav.set_current(n)
-        if changed and self.isVisible() and not T.reduced_motion():
-            page = self.stack.widget(n).widget()
-            a = QVariantAnimation(self); a.setStartValue(24.0); a.setEndValue(0.0); a.setDuration(220)
-            a.setEasingCurve(QEasingCurve.Type.OutCubic)
-            a.valueChanged.connect(lambda y: page.move(0, round(y))); a.finished.connect(lambda: page.move(0, 0))
-            a.start(QVariantAnimation.DeletionPolicy.DeleteWhenStopped)
+        if old != n and self.isVisible(): slide_in(self.stack.currentWidget(), dx=28 if n > old else -28)
 
     def showEvent(self, e):
         super().showEvent(e); T.dark_caption(self)
@@ -409,7 +399,7 @@ class MainWindow(QWidget):
             self.s.ptt_key = ev[1]; self.s.ptt_key_fixed = self.detector.fixed; self._ptt_count = 0; self._save_soon()
             msg = "ptt_new_taught" if ev[2] == "taught" else "ptt_new_auto"
             self.info.show_message(tr(msg, key=i18n.key_name(ev[1])), "success"); self._message_level = "info"
-            QTimer.singleShot(5000, lambda: self.info.hide() if self._message_level == "info" else None)
+            QTimer.singleShot(5000, lambda: self.info.show_message("") if self._message_level == "info" else None)
             log.info("push-to-talk key %s (%s)", ev[1], ev[2])
         elif ev[0] == "teach_failed":
             self._set_message(tr("ptt_learn_failed"), "warn")
@@ -448,11 +438,10 @@ class MainWindow(QWidget):
 
     def _update_role_widgets(self):
         pilot = self.s.role == "pilot"
-        for k in list(self.f_aircraft.keys.values()) + list(self.f_phase.keys.values()): k.setEnabled(pilot)
-        for l in (self.r_aircraft.title, self.l_phase):
-            l.setStyleSheet("color: %s; background: transparent;" % (T.TEXT if pilot else T.TEXT_DISABLED).name())
-        self.atc_note.setVisible(not pilot)
-        self.hk_note.setVisible(not self.s.hotkeys)
+        self.f_aircraft.set_enabled(pilot); self.f_phase.set_enabled(pilot)
+        for l in (self.r_aircraft.title, self.l_phase): fade_text_color(l, T.TEXT if pilot else T.TEXT_DISABLED)
+        reveal(self.atc_note, not pilot)
+        reveal(self.hk_note, not self.s.hotkeys)
 
     def set_aircraft(self, aircraft):
         if aircraft == self.s.aircraft: return
@@ -513,7 +502,7 @@ class MainWindow(QWidget):
     def _options_changed(self, _on=None):
         self.s.start_minimized = self.c_minimized.isChecked(); self.s.close_to_tray = self.c_tray.isChecked()
         self.s.hotkeys = self.c_hotkeys.isChecked(); self.keys.hotkeys_enabled = self.s.hotkeys
-        self.hk_note.setVisible(not self.s.hotkeys); self._save_soon()
+        reveal(self.hk_note, not self.s.hotkeys); self._save_soon()
 
     def _language_changed(self, value):
         self.s.language = value; self._save_now(); self._set_message(tr("lang_restart"), "info")

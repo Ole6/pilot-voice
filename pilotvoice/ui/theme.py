@@ -4,7 +4,9 @@ Layers: window background, cards one step lighter, controls on the cards. One ac
 default light blue on dark), semantic colours only in info bars. Type is the Windows system face.
 """
 import os
+import time
 
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase
 
 from .. import system
@@ -31,6 +33,7 @@ TEXT_DISABLED = QColor("#6E6E6E")
 # accent and states
 ACCENT = QColor("#60CDFF")
 ACCENT_HOVER = QColor("#5ABBE8")
+ACCENT_DOWN = QColor("#4FA8D1")
 ON_ACCENT = QColor("#000000")
 SUCCESS = QColor("#6CCB5F")
 WARNING = QColor("#FCE100")
@@ -42,6 +45,7 @@ RADIUS_CARD = 8
 
 FAMILY = "Segoe UI"
 ICONS = "Segoe Fluent Icons"
+I_CHEVRON_DOWN = ""
 
 
 def load_fonts():
@@ -82,14 +86,63 @@ def dark_caption(widget):
         pass
 
 
+_motion = [0.0, False]       # last check, result
+
+
 def reduced_motion():
-    """Windows 'Animation effects' switched off"""
-    try:
-        import ctypes
-        v = ctypes.c_int(1); ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(v), 0)
-        return not v.value
-    except Exception:
+    """Windows 'Animation effects' switched off (asked again every few seconds)"""
+    now = time.monotonic()
+    if now - _motion[0] > 3.0:
+        _motion[0] = now
+        try:
+            import ctypes
+            v = ctypes.c_int(1); ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(v), 0)
+            _motion[1] = not v.value
+        except Exception:
+            _motion[1] = False
+    return _motion[1]
+
+
+def mix(a, b, t):
+    """colour between a (t = 0) and b (t = 1)"""
+    t = max(0.0, min(1.0, t))
+    return QColor(round(a.red() + (b.red() - a.red()) * t), round(a.green() + (b.green() - a.green()) * t),
+                  round(a.blue() + (b.blue() - a.blue()) * t), round(a.alpha() + (b.alpha() - a.alpha()) * t))
+
+
+class _FocusTracker(QObject):
+    """Focus rings only for keyboard users: a mouse click hides them, Tab or an arrow key shows them again."""
+    NAV = {Qt.Key.Key_Tab, Qt.Key.Key_Backtab, Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down,
+           Qt.Key.Key_Home, Qt.Key.Key_End, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown}
+
+    def __init__(self):
+        super().__init__(); self.keyboard = False
+
+    def eventFilter(self, _obj, e):
+        t = e.type()
+        if t == QEvent.Type.KeyPress and not self.keyboard and e.key() in self.NAV:
+            self.keyboard = True; self._repaint()
+        elif t in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick) and self.keyboard:
+            self.keyboard = False; self._repaint()
         return False
+
+    def _repaint(self):
+        from PySide6.QtWidgets import QApplication
+        w = QApplication.focusWidget()
+        if w: w.update()
+
+
+_tracker = None
+
+
+def install_focus_tracker(app):
+    global _tracker
+    if _tracker is None:
+        _tracker = _FocusTracker(); app.installEventFilter(_tracker)
+
+
+def focus_visible(widget):
+    return widget.hasFocus() and _tracker is not None and _tracker.keyboard
 
 
 STYLE = """

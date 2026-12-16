@@ -6,13 +6,14 @@ import threading
 
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QFont, QIcon
-from PySide6.QtWidgets import QComboBox, QGridLayout, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
 
 from .. import system
 from ..audio import is_virtual_cable
 from ..i18n import tr
 from . import theme as T
-from .widgets import Card, Divider, InfoBar, SettingRow, StepIndicator, button, caption, label, title
+from .widgets import (Card, ComboBox, Divider, InfoBar, SettingRow, StepIndicator, button, caption, label, slide_in,
+                      title)
 
 log = logging.getLogger(__name__)
 STEPS = 5          # numbered steps after the welcome page
@@ -64,14 +65,16 @@ class SetupWindow(QWidget):
     def _build(self):
         root = QVBoxLayout(self); root.setContentsMargins(28, 24, 28, 20); root.setSpacing(0)
         self.steps = StepIndicator(STEPS); root.addWidget(self.steps); root.addSpacing(14)
-        self.step_no = caption("", False); root.addWidget(self.step_no); root.addSpacing(2)
-        self.heading = title(""); root.addWidget(self.heading); root.addSpacing(6)
-        self.lead = label("", 14, T.TEXT_2, wrap=True); root.addWidget(self.lead); root.addSpacing(18)
+        self.body = QWidget(); body = QVBoxLayout(self.body); body.setContentsMargins(0, 0, 0, 0); body.setSpacing(0)
+        self.step_no = caption("", False); body.addWidget(self.step_no); body.addSpacing(2)
+        self.heading = title(""); body.addWidget(self.heading); body.addSpacing(6)
+        self.lead = label("", 14, T.TEXT_2, wrap=True); body.addWidget(self.lead); body.addSpacing(18)
 
         self.pages = QStackedWidget()
         for build in (self._p_welcome, self._p_cable, self._p_devices, self._p_access, self._p_discord, self._p_test):
             self.pages.addWidget(build())
-        root.addWidget(self.pages, 1)
+        body.addWidget(self.pages, 1)
+        root.addWidget(self.body, 1)
 
         foot = QHBoxLayout(); foot.setSpacing(8)
         self.b_cancel = button(tr("wiz_later")); self.b_cancel.clicked.connect(self.close); foot.addWidget(self.b_cancel)
@@ -103,8 +106,8 @@ class SetupWindow(QWidget):
         w, v = self._page()
         self.i_devices = InfoBar(); v.addWidget(self.i_devices)
         card = Card(spacing=10)
-        self.mic_choice, self.out_choice = QComboBox(), QComboBox()
-        for c in (self.mic_choice, self.out_choice): c.setFont(T.font(14)); c.setFixedWidth(300)
+        self.mic_choice, self.out_choice = ComboBox(), ComboBox()
+        for c in (self.mic_choice, self.out_choice): c.setFixedWidth(300)
         card.box.addWidget(SettingRow(tr("microphone"), self.mic_choice)); card.box.addWidget(Divider())
         card.box.addWidget(SettingRow(tr("headphones"), self.out_choice))
         v.addWidget(card); v.addWidget(caption(tr("wiz_devices_note"))); v.addStretch(1)
@@ -143,7 +146,8 @@ class SetupWindow(QWidget):
 
     # -------------------------------------------------------------- navigation
     def _go(self, i):
-        i = max(0, min(self.pages.count() - 1, i)); self.pages.setCurrentIndex(i)
+        i = max(0, min(self.pages.count() - 1, i)); old = self.pages.currentIndex(); self.pages.setCurrentIndex(i)
+        if old != i and self.isVisible(): slide_in(self.body, dx=28 if i > old else -28)
         if i == 0:
             self.step_no.setText(""); self.steps.set_step(-1)
             self.heading.setText(tr("wiz_head")); self.lead.setText(tr("wiz_welcome"))

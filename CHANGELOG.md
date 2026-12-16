@@ -6,6 +6,16 @@
   with a boxy low-mid, and the receiver noise stays about 20 dB under the voice while speaking - the voice
   itself now sounds like radio, not only the pauses
 - New slider *Peiker mic clack (ATC)* in Sound: switch the controller's clack off or make it louder (up to 150 %)
+- Smoother, calmer interface:
+  - the mouse wheel always scrolls the page - sliders and drop-downs no longer catch it on the way
+  - smooth scrolling with a slim scroll bar that floats over the edge, so all pages have the same width
+  - focus rings only appear when you use the keyboard, not after a mouse click
+  - every control fades on hover and press; the selection glides between Pilot / ATC and the flight
+    phases, the switch knob slides and stretches, sliders glide to a clicked or reset value
+  - info messages and hints slide open and closed, pages and setup steps glide in
+  - the level meter rises fast and falls smoothly, the status dot pulses while you transmit
+  - long setting names wrap instead of pushing switches out of the window
+  - everything follows Windows' "Animation effects" setting
 - Installer: an update no longer switches autostart back on - it is only offered on the first install,
   after that the switch in the app decides
 
